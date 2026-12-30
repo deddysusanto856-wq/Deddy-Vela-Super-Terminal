@@ -1859,11 +1859,7 @@ export function computeStochastic(
   };
 }
 
-export {
-  calculateMarketStructureIndicator,
-  computeMarketStructureSmc,
-  renderIndicatorOutput,
-} from './marketStructureSmc';
+// Market structure is imported directly by its consumers to avoid a barrel cycle.
 
 export { computeVwap, getVwapAnchorBucket } from './vwap';
 
