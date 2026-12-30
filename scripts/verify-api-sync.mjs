@@ -13,13 +13,13 @@
 //   node scripts/verify-api-sync.mjs [--base URL] [--mode quick|full|stress]
 //        [--rounds N] [--concurrency K] [--out report] [--only id,id] [--json]
 //
-// Default --base = current production (https://deddy-vela-super-terminal-lovat.vercel.app).
+// Default --base = VERCEL_BASE_URL atau deployment production Deddy Vela Super Terminal yang aktif.
 // Exit code: 0 = semua lulus (zero error), 1 = ada kegagalan, 2 = salah pakai.
 // ============================================================================
 
 import { setTimeout as sleep } from 'node:timers/promises';
 
-const BASE_DEFAULT = 'https://deddy-vela-super-terminal-lovat.vercel.app';
+const BASE_DEFAULT = process.env.VERCEL_BASE_URL || 'https://deddy-vela-super-terminal-iota.vercel.app';
 
 // ---------------------------------------------------------------------------
 // Definisi penyedia + rute uji. Path, param & nilai sanity mengikuti rute yang
