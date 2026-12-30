@@ -37,12 +37,12 @@ import type { Candle } from '../types/market';
 import {
   INDICATOR_CATALOG,
   computeBb4Smma,
-  computeMarketStructureSmc,
   computeSqueezeMomentum,
   computeStochastic,
   computeTrmArray,
   computeVwap,
 } from '../indicators/calculations';
+import { computeMarketStructureSmc } from '../indicators/marketStructureSmc';
 import {
   QUANT_OVERLAY_IDS,
   QUANT_PANE_IDS,
