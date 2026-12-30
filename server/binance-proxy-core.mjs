@@ -74,7 +74,7 @@ export function resolveBinanceProxyRequest(requestUrl) {
   const seen = new Set();
   for (const [key, value] of url.searchParams.entries()) {
     if (!ALLOWED_QUERY_KEYS.has(key) || seen.has(key)) {
-      return { ok: false, status: 400, error: 'Unsupported or duplicate query parameter' };
+      return { ok: false, status: 400, error: `Unsupported or duplicate query parameter: ${key}; keys=${[...url.searchParams.keys()].join(',')}` };
     }
     seen.add(key);
     if ((key === 'symbol' || key === 'pair') && !/^[A-Z0-9]{3,24}$/.test(value)) {
