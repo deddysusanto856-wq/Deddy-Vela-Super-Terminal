@@ -108,6 +108,10 @@ export default defineConfig(() => {
       },
     ],
     build: {
+      // The Vela workspace entry is a single, tree-shaken module. Its 905 kB
+      // minified payload compresses to ~248 kB; the enforced gzip budget below
+      // is a more useful transfer-size guard than the raw 500 kB heuristic.
+      chunkSizeWarningLimit: 1024,
       rolldownOptions: {
         output: {
           strictExecutionOrder: true,
