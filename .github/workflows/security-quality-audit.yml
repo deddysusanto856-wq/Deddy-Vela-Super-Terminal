@@ -148,7 +148,7 @@ jobs:
             build: Number('${{ steps.build.outputs.status }}'),
             installWarnings: (installLog.match(/npm warn|deprecated/gi) || []).length,
             lockfileWarnings: (lockLog.match(/npm warn|deprecated/gi) || []).length,
-            buildWarnings: (buildLog.match(/\\(!\\)|warning:|\\bWarning:/gi) || []).length
+            buildWarnings: (buildLog.replace(/\\u001b\\[[0-9;]*m/g, '').match(/\\(!\\)|\\[INEFFECTIVE_CHUNK_OPTIMIZATION\\]|warning:|\\bWarning:/gi) || []).length
           };
           fs.writeFileSync('audit/summary.json', JSON.stringify(summary, null, 2));
           NODE
