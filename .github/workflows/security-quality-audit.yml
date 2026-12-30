@@ -3,7 +3,11 @@ name: Security and build audit
 on:
   push:
     branches:
+      - main
       - quality/security-audit-20261231
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: write
@@ -37,7 +41,7 @@ jobs:
           npm install --package-lock-only --ignore-scripts --no-fund 2>&1 | tee audit/lockfile.log
           lock_status=${PIPESTATUS[0]}
           echo "lock_status=$lock_status" >> "$GITHUB_OUTPUT"
-          if [ "$lock_status" -eq 0 ] && ! git diff --quiet -- package-lock.json; then
+          if [ "$lock_status" -eq 0 ] && [ "$GITHUB_REF_NAME" = "quality/security-audit-20261231" ] && ! git diff --quiet -- package-lock.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add package-lock.json
