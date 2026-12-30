@@ -144,7 +144,7 @@ export function buildDeddyOrderOverlayOutput(
       color,
       lineStyle,
       width: isLiq ? 1.5 : 1,
-      title: hasBars ? undefined : shortTitle,
+      title: undefined,
     });
 
     if (hasBars) {
