@@ -6,6 +6,14 @@
   ],
   "rewrites": [
     {
+      "source": "/api/market/:path*",
+      "destination": "/api/market/[...path]"
+    },
+    {
+      "source": "/api/financial/:path*",
+      "destination": "/api/financial/[...path]"
+    },
+    {
       "source": "/:path((?!api/)[^.]*)",
       "destination": "/index.html"
     }
@@ -61,27 +69,11 @@
       ]
     }
   ],
-  "builds": [
-    {
-      "src": "api/market/[...path].js",
-      "use": "@vercel/node",
-      "config": {
-        "maxDuration": 30
-      }
-    },
-    {
-      "src": "api/financial/[...path].js",
-      "use": "@vercel/node",
-      "config": {
-        "maxDuration": 30
-      }
-    },
-    {
-      "src": "package.json",
-      "use": "@vercel/static-build",
-      "config": {
-        "distDir": "dist"
-      }
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/**/*.js": {
+      "maxDuration": 30
     }
-  ]
+  }
 }
