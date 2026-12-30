@@ -4,7 +4,7 @@ import { getLocalDbStatus } from './services/localPersistence';
 import { getPaperAssetKey } from './services/paperTradingEngine';
 import { INDICATOR_CATALOG } from './indicators/calculations';
 import type { IndicatorId } from './indicators/types';
-import { type DeddyOrderLine, type DeddyClosedTrade, setDeddyClosedTrades } from './vela/deddyOverlays';
+import { type DeddyOrderLine } from './vela/deddyOverlays';
 import { useTerminalShellState } from './app/useTerminalShellState';
 import { usePaperTradingState } from './app/usePaperTradingState';
 import { useAccountWorkspaceState } from './app/useAccountWorkspaceState';
@@ -234,45 +234,6 @@ export default function App() {
     return lines;
   }, [openPaperOrders, symbol, market, finInstrument?.sourceId, pricePrecision]);
 
-  // Closed trade history for markers + entry-exit connectors on chart
-  const velaClosedTrades = useMemo<DeddyClosedTrade[]>(() => {
-    const activeKey = getPaperAssetKey(symbol, market, finInstrument?.sourceId);
-    const out: DeddyClosedTrade[] = [];
-    for (const o of paperOrders) {
-      if (o.status !== 'closed') continue;
-      if (getPaperAssetKey(o.symbol, o.market, o.sourceId) !== activeKey) continue;
-      if (
-        !Number.isFinite(o.entryPrice) ||
-        o.entryPrice <= 0 ||
-        !Number.isFinite(o.exitPrice) ||
-        (o.exitPrice ?? 0) <= 0 ||
-        !Number.isFinite(o.closedAtMs) ||
-        (o.closedAtMs ?? 0) <= 0
-      ) {
-        continue;
-      }
-      const entryTimeMs = Number.isFinite(o.openedAtMs) && o.openedAtMs > 0
-        ? o.openedAtMs
-        : Math.max(0, (o.closedAtMs as number) - 60_000);
-      out.push({
-        id: o.orderId,
-        side: o.side === 'SHORT' ? 'sell' : 'buy',
-        entryPrice: o.entryPrice,
-        exitPrice: o.exitPrice as number,
-        entryTimeMs,
-        exitTimeMs: o.closedAtMs as number,
-        realizedPnlUsd: typeof o.realizedPnlUsd === 'number' ? o.realizedPnlUsd : undefined,
-        label: o.closeReason,
-      });
-    }
-    // Sort oldest → newest so slice(-N) keeps the most recent
-    out.sort((a, b) => a.exitTimeMs - b.exitTimeMs);
-    return out;
-  }, [paperOrders, symbol, market, finInstrument?.sourceId]);
-
-  useEffect(() => {
-    setDeddyClosedTrades(velaClosedTrades);
-  }, [velaClosedTrades]);
 
   useEffect(() => {
     const nextTitle =

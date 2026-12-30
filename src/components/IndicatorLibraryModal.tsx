@@ -503,7 +503,7 @@ export const IndicatorLibraryModal: React.FC<IndicatorLibraryModalProps> = ({
 
         {/* Responsive two-column layout; mobile switches cleanly to full-screen editor when configuring */}
         <div className="flex-1 grid grid-cols-1 md:grid-cols-12 min-h-0">
-          {/* Left: Library Catalog */}
+          {/* Single canonical library: every overlay and pane indicator is sourced from INDICATOR_CATALOG. */}
           <div
             className={`md:col-span-5 flex-col border-b md:border-b-0 md:border-r border-white/[0.08] min-h-0 ${
               editingInstance ? 'hidden md:flex' : 'flex'

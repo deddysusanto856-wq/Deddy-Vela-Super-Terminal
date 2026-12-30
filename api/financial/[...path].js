@@ -76,8 +76,7 @@ async function requestUpstream(resolved) {
   return last;
 }
 
-export default {
-  async fetch(request) {
+async function handle(request) {
     if (request.method !== 'GET') {
       return Response.json(
         { provider: 'financial', error: 'Hanya GET yang didukung' },
@@ -148,5 +147,17 @@ export default {
     }
 
     return new Response(result.body, { status: result.status, headers });
-  },
-};
+}
+
+// Vercel Node Function adapter. Keep the same Web Request/Response core used by local server.
+export default async function handler(req, res) {
+  const host = req.headers.host || 'localhost';
+  const request = new Request(new URL(req.url || '/', `https://${host}`), {
+    method: req.method || 'GET',
+    headers: req.headers,
+  });
+  const response = await handle(request);
+  res.statusCode = response.status;
+  response.headers.forEach((value, key) => res.setHeader(key, value));
+  res.end(Buffer.from(await response.arrayBuffer()));
+}
