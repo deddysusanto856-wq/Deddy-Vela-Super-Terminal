@@ -7,14 +7,15 @@
   "scripts": {
     "dev": "tsx server.ts",
     "prebuild": "node scripts/generate-pwa-icons.mjs",
-    "build": "vite build",
+    "build": "vite build && node scripts/check-bundle-budget.mjs",
     "start": "tsx server.ts",
     "icons": "node scripts/generate-pwa-icons.mjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test:api-sync": "node scripts/verify-api-sync.mjs --mode full --rounds 3 --concurrency 4",
-    "test:api-stress": "node scripts/verify-api-sync.mjs --mode stress --rounds 6 --concurrency 8"
+    "test:api-stress": "node scripts/verify-api-sync.mjs --mode stress --rounds 6 --concurrency 8",
+    "test:bundle-budget": "node scripts/check-bundle-budget.mjs"
   },
   "dependencies": {
     "@luxalgo/vela": "0.11.7",
