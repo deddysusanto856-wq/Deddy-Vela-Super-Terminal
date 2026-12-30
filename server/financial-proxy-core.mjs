@@ -139,6 +139,8 @@ export function resolveFinancialProxyRequest(url) {
   }
 
   const searchParams = new URLSearchParams(parsed.search);
+  // Strip platform-injected query values before building the upstream request.
+  searchParams.delete('_vercel_share');
   // Tidak ada key yang diinjeksikan: hanya API publik keyless di allowlist.
   searchParams.delete('_pmkey');
   // Param internal platform (mis. '...path' / '___path' yang ditambahkan

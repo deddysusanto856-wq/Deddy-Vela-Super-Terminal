@@ -1,12 +1,18 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "npm run build",
-  "outputDirectory": "dist",
   "regions": [
     "sin1"
   ],
   "rewrites": [
+    {
+      "source": "/api/market/:path*",
+      "destination": "/api/market/[...path]"
+    },
+    {
+      "source": "/api/financial/:path*",
+      "destination": "/api/financial/[...path]"
+    },
     {
       "source": "/:path((?!api/)[^.]*)",
       "destination": "/index.html"
@@ -63,6 +69,8 @@
       ]
     }
   ],
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
   "functions": {
     "api/**/*.js": {
       "maxDuration": 30
