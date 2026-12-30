@@ -1,8 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "vite",
-  "buildCommand": "npm run build",
-  "outputDirectory": "dist",
+  "framework": null,
   "regions": [
     "sin1"
   ],
@@ -63,9 +61,27 @@
       ]
     }
   ],
-  "functions": {
-    "api/**/*.js": {
-      "maxDuration": 30
+  "builds": [
+    {
+      "src": "api/market/[...path].js",
+      "use": "@vercel/node",
+      "config": {
+        "maxDuration": 30
+      }
+    },
+    {
+      "src": "api/financial/[...path].js",
+      "use": "@vercel/node",
+      "config": {
+        "maxDuration": 30
+      }
+    },
+    {
+      "src": "package.json",
+      "use": "@vercel/static-build",
+      "config": {
+        "distDir": "dist"
+      }
     }
-  }
+  ]
 }
