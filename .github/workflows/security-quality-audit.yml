@@ -1,0 +1,189 @@
+name: Security and build audit
+
+on:
+  push:
+    branches:
+      - quality/security-audit-20261231
+
+permissions:
+  contents: write
+
+concurrency:
+  group: security-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout reviewed commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: true
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Regenerate lockfile and install exact dependencies
+        id: install
+        shell: bash
+        run: |
+          mkdir -p audit
+          set +e
+          npm install --package-lock-only --ignore-scripts --no-fund 2>&1 | tee audit/lockfile.log
+          lock_status=${PIPESTATUS[0]}
+          echo "lock_status=$lock_status" >> "$GITHUB_OUTPUT"
+          if [ "$lock_status" -eq 0 ] && ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore: sync npm lockfile with security overrides [skip ci]"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+          npm ci --no-fund 2>&1 | tee audit/install.log
+          install_status=${PIPESTATUS[0]}
+          echo "status=$install_status" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Capture dependency audit reports
+        id: dependency-audit
+        shell: bash
+        run: |
+          set +e
+          npm audit --json > audit/npm-audit.json 2> audit/npm-audit.stderr
+          all_status=$?
+          npm audit --omit=dev --json > audit/npm-audit-production.json 2> audit/npm-audit-production.stderr
+          prod_status=$?
+          npm ls --all --json > audit/npm-tree.json 2> audit/npm-tree.stderr
+          tree_status=$?
+          echo "all_status=$all_status" >> "$GITHUB_OUTPUT"
+          echo "prod_status=$prod_status" >> "$GITHUB_OUTPUT"
+          echo "tree_status=$tree_status" >> "$GITHUB_OUTPUT"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          for (const file of ['audit/npm-audit.json', 'audit/npm-audit-production.json']) {
+            try {
+              const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+              console.log(file, JSON.stringify(report.metadata?.vulnerabilities ?? report.error ?? {}));
+            } catch (error) {
+              console.error(file, 'could not parse:', error.message);
+            }
+          }
+          NODE
+          exit 0
+
+      - name: Verify dependency security and runtime compatibility
+        id: dependency-runtime
+        shell: bash
+        run: |
+          set +e
+          node --input-type=module <<'NODE' 2>&1 | tee audit/runtime-dependency.log
+          import assert from 'node:assert/strict';
+          import { execFileSync } from 'node:child_process';
+          const output = execFileSync('npm', ['ls', '--all', '--json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+          const root = JSON.parse(output);
+          const found = [];
+          function visit(deps, parent = '') {
+            for (const [name, item] of Object.entries(deps || {})) {
+              found.push({name, version:item.version, parent});
+              visit(item.dependencies, parent ? parent + ' > ' + name : name);
+            }
+          }
+          visit(root.dependencies);
+          assert.equal(found.some((item) => item.name === 'node-domexception'), false, 'Deprecated node-domexception remains installed');
+          const semver = (value) => String(value || '0.0.0').split('.').map((v) => Number.parseInt(v,10) || 0);
+          const compare = (a,b) => {
+            const x=semver(a), y=semver(b);
+            for(let i=0;i<3;i++){ if(x[i]!==y[i]) return x[i]-y[i]; }
+            return 0;
+          };
+          const badGlob=found.filter((item)=>item.name==='glob' && compare(item.version,'13.0.7')<0);
+          const badMinimatch=found.filter((item)=>item.name==='minimatch' && compare(item.version,'7.0.0')>=0 && compare(item.version,'11.0.8')<0);
+          const badEsbuild=found.filter((item)=>item.name==='esbuild' && compare(item.version,'0.28.1')<0);
+          assert.deepEqual(badGlob, [], 'Vulnerable glob release remains');
+          assert.deepEqual(badMinimatch, [], 'Vulnerable minimatch release remains');
+          assert.deepEqual(badEsbuild, [], 'Vulnerable esbuild release remains');
+          console.log('Dependency remediation checks passed:', {glob:found.filter(x=>x.name==='glob'),minimatch:found.filter(x=>x.name==='minimatch'),esbuild:found.filter(x=>x.name==='esbuild')});
+          NODE
+          status=${PIPESTATUS[0]}
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: TypeScript validation
+        id: lint
+        shell: bash
+        run: |
+          set +e
+          npm run lint 2>&1 | tee audit/lint.log
+          status=${PIPESTATUS[0]}
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Production build
+        id: build
+        shell: bash
+        run: |
+          set +e
+          npm run build 2>&1 | tee audit/build.log
+          status=${PIPESTATUS[0]}
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Capture tracked source for focused remediation
+        if: always()
+        shell: bash
+        run: |
+          git ls-files -z | grep -zvE '(^|/)\.env($|\.)|(^|/)\.vercel/' | tar --null -T - -czf audit/repository-source.tar.gz
+          git rev-parse HEAD > audit/commit.txt
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const installLog = fs.existsSync('audit/install.log') ? fs.readFileSync('audit/install.log','utf8') : '';
+          const lockLog = fs.existsSync('audit/lockfile.log') ? fs.readFileSync('audit/lockfile.log','utf8') : '';
+          const buildLog = fs.existsSync('audit/build.log') ? fs.readFileSync('audit/build.log','utf8') : '';
+          const summary = {
+            lockfile: Number('${{ steps.install.outputs.lock_status }}'),
+            install: Number('${{ steps.install.outputs.status }}'),
+            auditAll: Number('${{ steps.dependency-audit.outputs.all_status }}'),
+            auditProduction: Number('${{ steps.dependency-audit.outputs.prod_status }}'),
+            dependencyTree: Number('${{ steps.dependency-audit.outputs.tree_status }}'),
+            dependencyRuntime: Number('${{ steps.dependency-runtime.outputs.status }}'),
+            lint: Number('${{ steps.lint.outputs.status }}'),
+            build: Number('${{ steps.build.outputs.status }}'),
+            installWarnings: (installLog.match(/npm warn|deprecated/gi) || []).length,
+            lockfileWarnings: (lockLog.match(/npm warn|deprecated/gi) || []).length,
+            buildWarnings: (buildLog.replace(/\u001b\[[0-9;]*m/g, '').match(/\(!\)|\[INEFFECTIVE_CHUNK_OPTIMIZATION\]|warning:|\bWarning:/gi) || []).length
+          };
+          fs.writeFileSync('audit/summary.json', JSON.stringify(summary, null, 2));
+          NODE
+
+      - name: Upload diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08
+        with:
+          name: quality-audit-evidence
+          path: audit/
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Enforce zero audit findings and clean validation
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const summary = JSON.parse(fs.readFileSync('audit/summary.json', 'utf8'));
+          const report = JSON.parse(fs.readFileSync('audit/npm-audit.json', 'utf8'));
+          const counts = report.metadata?.vulnerabilities ?? {};
+          const total = Object.values(counts).reduce((n, value) => n + Number(value || 0), 0);
+          console.log('Validation summary:', summary);
+          console.log('npm audit counts:', counts);
+          const warningCount = summary.installWarnings + summary.lockfileWarnings + summary.buildWarnings;
+          if (summary.lockfile !== 0 || summary.install !== 0 || summary.dependencyRuntime !== 0 || summary.lint !== 0 || summary.build !== 0 || total !== 0 || warningCount !== 0) {
+            console.error('Audit gate failed. Inspect the uploaded evidence artifact.');
+            console.error('Warnings detected:', warningCount);
+            process.exit(1);
+          }
+          NODE

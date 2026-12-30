@@ -16,17 +16,17 @@ import {
 } from 'lucide-react';
 // Engine chart tunggal: Vela™ (@luxalgo/vela) dengan seluruh fitur terintegrasi.
 const VelaChartPanel = lazy(() => import('./VelaChartPanel'));
+const AssetHomeScreen = lazy(() => import('./AssetHomeScreen').then((m) => ({default: m.AssetHomeScreen})));
+const AccountOverviewScreen = lazy(() => import('./AccountOverviewScreen').then((m) => ({default: m.AccountOverviewScreen})));
+const QuickActionsPanel = lazy(() => import('./QuickActionsPanel').then((m) => ({default: m.QuickActionsPanel})));
+const AssetSearchModal = lazy(() => import('./AssetSearchModal').then((m) => ({default: m.AssetSearchModal})));
+const IndicatorLibraryModal = lazy(() => import('./IndicatorLibraryModal').then((m) => ({default: m.IndicatorLibraryModal})));
+const CandleColorModal = lazy(() => import('./CandleColorModal').then((m) => ({default: m.CandleColorModal})));
+const AuthAccountModal = lazy(() => import('./AuthAccountModal').then((m) => ({default: m.AuthAccountModal})));
+const PaperTradingModal = lazy(() => import('./PaperTradingModal').then((m) => ({default: m.PaperTradingModal})));
+const EngineInfoModal = lazy(() => import('./EngineInfoModal').then((m) => ({default: m.EngineInfoModal})));
 import type { VelaChartPanelHandle } from './VelaChartPanel';
 import { ErrorBoundary } from './ErrorBoundary';
-import { AssetHomeScreen } from './AssetHomeScreen';
-import { AccountOverviewScreen } from './AccountOverviewScreen';
-import { QuickActionsPanel } from './QuickActionsPanel';
-import { AssetSearchModal } from './AssetSearchModal';
-import { IndicatorLibraryModal } from './IndicatorLibraryModal';
-import { CandleColorModal } from './CandleColorModal';
-import { AuthAccountModal } from './AuthAccountModal';
-import { PaperTradingModal } from './PaperTradingModal';
-import { EngineInfoModal } from './EngineInfoModal';
 import { formatCompactVolume, formatPrice } from '../services/binanceApi';
 import { validateCandleColorsInput } from '../validation/index';
 import {
@@ -670,7 +670,8 @@ export function AppScreen(props: AppScreenProps) {
       </>)}
 
       {activeScreen === 'assets' && (
-        <AssetHomeScreen
+        <Suspense fallback={null}>
+<AssetHomeScreen
           favorites={favoriteTargets}
           onToggleFavorite={handleToggleFavoriteAsset}
           onSelectAsset={(asset) => { handleSelectAsset(asset); navigateMainScreen('chart'); }}
@@ -678,10 +679,12 @@ export function AppScreen(props: AppScreenProps) {
           onOpenSearch={(provider) => openAssetSearch('assets', provider ?? 'global', '')}
           initialView={assetHomeView}
         />
+</Suspense>
       )}
 
       {activeScreen === 'account' && (
-        <AccountOverviewScreen
+        <Suspense fallback={null}>
+<AccountOverviewScreen
           user={user}
           authLoading={authLoading}
           localDbStatus={localDbRuntimeStatus.configured === true ? 'ready' : 'unavailable'}
@@ -695,22 +698,26 @@ export function AppScreen(props: AppScreenProps) {
           onManageAccount={() => setIsAccountOpen(true)}
           onUpdateBalance={handleUpdatePaperBalance}
         />
+</Suspense>
       )}
 
       </div>
 
       {isQuickActionsOpen && (
-        <QuickActionsPanel
+        <Suspense fallback={null}>
+<QuickActionsPanel
           onClose={() => setIsQuickActionsOpen(false)}
           onNavigate={navigateMainScreen}
           onOpenCandleColors={() => setIsCandleColorOpen(true)}
           onResetChart={handleResetChartDefault}
           onOpenAccount={() => setIsAccountOpen(true)}
         />
+</Suspense>
       )}
 
       {isSearchOpen && (
-        <AssetSearchModal
+        <Suspense fallback={null}>
+<AssetSearchModal
           isOpen={isSearchOpen}
           onClose={() => setIsSearchOpen(false)}
           currentSymbol={symbol}
@@ -725,10 +732,12 @@ export function AppScreen(props: AppScreenProps) {
           onSelectAsset={(asset) => { handleSelectAsset(asset); navigateMainScreen('chart'); }}
           onSelectFinInstrument={(inst) => { handleSelectFinInstrument(inst); navigateMainScreen('chart'); }}
         />
+</Suspense>
       )}
 
       {isEngineInfoOpen && (
-        <EngineInfoModal
+        <Suspense fallback={null}>
+<EngineInfoModal
           isOpen={isEngineInfoOpen}
           onClose={() => setIsEngineInfoOpen(false)}
           symbol={symbol}
@@ -738,10 +747,12 @@ export function AppScreen(props: AppScreenProps) {
           streamStatus={streamStatus}
           onOpenProviderSearch={(provider) => openAssetSearch('chart', provider)}
         />
+</Suspense>
       )}
 
       {isIndicatorsOpen && (
-        <IndicatorLibraryModal
+        <Suspense fallback={null}>
+<IndicatorLibraryModal
           isOpen={isIndicatorsOpen}
           onClose={() => {
             setEditingIndicatorId(null);
@@ -755,10 +766,12 @@ export function AppScreen(props: AppScreenProps) {
           onFlushSave={flushIndicatorSyncNow}
           initialEditId={editingIndicatorId}
         />
+</Suspense>
       )}
 
       {isCandleColorOpen && (
-        <CandleColorModal
+        <Suspense fallback={null}>
+<CandleColorModal
           isOpen={isCandleColorOpen}
           onClose={() => setIsCandleColorOpen(false)}
           candleColors={candleColors}
@@ -773,10 +786,12 @@ export function AppScreen(props: AppScreenProps) {
             setCandleColors({ ...DEFAULT_CANDLE_COLORS });
           }}
         />
+</Suspense>
       )}
 
       {isAccountOpen && (
-        <AuthAccountModal
+        <Suspense fallback={null}>
+<AuthAccountModal
           isOpen={isAccountOpen}
           onClose={() => setIsAccountOpen(false)}
           user={user}
@@ -794,10 +809,12 @@ export function AppScreen(props: AppScreenProps) {
           onRemoveWatchlistItem={handleRemoveWatchlistItem}
           onToggleCurrentWatchlist={handleToggleCurrentWatchlist}
         />
+</Suspense>
       )}
 
       {isTradeWorkspaceOpen && (
-        <PaperTradingModal
+        <Suspense fallback={null}>
+<PaperTradingModal
           isOpen={isTradeWorkspaceOpen}
           fullScreen
           initialTab={activeScreen === 'history' ? 'history' : 'running'}
@@ -822,6 +839,7 @@ export function AppScreen(props: AppScreenProps) {
           onUpdateAssetOrderTargets={handleUpdateAssetPaperOrderTargets}
           onSelectChartAsset={handleSelectWatchlistAsset}
         />
+</Suspense>
       )}
 
       {screenTransition ? (
