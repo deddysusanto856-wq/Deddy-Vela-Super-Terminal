@@ -94,8 +94,12 @@ docker run -p 3000:3000 -e NODE_ENV=production deddy-vela-super-terminal
 **Verifikasi API dan stress test:**
 
 ```bash
+# Default memakai deployment production aktif.
 npm run test:api-sync
 npm run test:api-stress
+
+# Override target tanpa mengubah source.
+VERCEL_BASE_URL=https://<your-deployment> npm run test:api-sync
 node scripts/verify-api-sync.mjs --base https://<your-deployment> --mode quick
 ```
 
