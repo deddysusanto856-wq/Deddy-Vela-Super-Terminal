@@ -6,7 +6,7 @@ on:
       - quality/security-audit-20261231
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: security-audit-${{ github.ref }}
@@ -20,7 +20,7 @@ jobs:
       - name: Checkout reviewed commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          persist-credentials: false
+          persist-credentials: true
 
       - name: Set up Node.js 22
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -37,6 +37,13 @@ jobs:
           npm install --package-lock-only --ignore-scripts --no-fund 2>&1 | tee audit/lockfile.log
           lock_status=${PIPESTATUS[0]}
           echo "lock_status=$lock_status" >> "$GITHUB_OUTPUT"
+          if [ "$lock_status" -eq 0 ] && ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore: sync npm lockfile with security overrides [skip ci]"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
           npm ci --no-fund 2>&1 | tee audit/install.log
           install_status=${PIPESTATUS[0]}
           echo "status=$install_status" >> "$GITHUB_OUTPUT"
