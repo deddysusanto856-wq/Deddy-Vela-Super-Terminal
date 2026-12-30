@@ -151,7 +151,7 @@ if (!/^https?:\/\/.+/.test(BASE)) {
 // Registry parity: every configured source must have a corresponding live probe.
 const { readFileSync } = await import('node:fs');
 const registrySource = readFileSync(new URL('../src/services/financialSources.ts', import.meta.url), 'utf8');
-const registryIds = [...registrySource.matchAll(/\\bid: '([^']+)'/g)].map((m) => m[1]);
+const registryIds = [...registrySource.matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
 const probeIds = PROVIDERS.map((p) => p.id);
 const missingProbes = registryIds.filter((id) => !probeIds.includes(id));
 const orphanProbes = probeIds.filter((id) => !registryIds.includes(id));
