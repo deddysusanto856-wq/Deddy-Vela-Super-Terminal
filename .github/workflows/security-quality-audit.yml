@@ -1,0 +1,132 @@
+name: Security and build audit
+
+on:
+  push:
+    branches:
+      - quality/security-audit-20261231
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout reviewed commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install exact lockfile dependencies
+        id: install
+        shell: bash
+        run: |
+          mkdir -p audit
+          set +e
+          npm ci --no-fund 2>&1 | tee audit/install.log
+          status=${PIPESTATUS[0]}
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Capture dependency audit reports
+        id: dependency-audit
+        shell: bash
+        run: |
+          set +e
+          npm audit --json > audit/npm-audit.json 2> audit/npm-audit.stderr
+          all_status=$?
+          npm audit --omit=dev --json > audit/npm-audit-production.json 2> audit/npm-audit-production.stderr
+          prod_status=$?
+          npm ls --all --json > audit/npm-tree.json 2> audit/npm-tree.stderr
+          tree_status=$?
+          echo "all_status=$all_status" >> "$GITHUB_OUTPUT"
+          echo "prod_status=$prod_status" >> "$GITHUB_OUTPUT"
+          echo "tree_status=$tree_status" >> "$GITHUB_OUTPUT"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          for (const file of ['audit/npm-audit.json', 'audit/npm-audit-production.json']) {
+            try {
+              const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+              console.log(file, JSON.stringify(report.metadata?.vulnerabilities ?? report.error ?? {}));
+            } catch (error) {
+              console.error(file, 'could not parse:', error.message);
+            }
+          }
+          NODE
+          exit 0
+
+      - name: TypeScript validation
+        id: lint
+        shell: bash
+        run: |
+          set +e
+          npm run lint 2>&1 | tee audit/lint.log
+          status=${PIPESTATUS[0]}
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Production build
+        id: build
+        shell: bash
+        run: |
+          set +e
+          npm run build 2>&1 | tee audit/build.log
+          status=${PIPESTATUS[0]}
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Capture tracked source for focused remediation
+        if: always()
+        shell: bash
+        run: |
+          git ls-files -z | grep -zvE '(^|/)\.env($|\.)|(^|/)\.vercel/' | tar --null -T - -czf audit/repository-source.tar.gz
+          git rev-parse HEAD > audit/commit.txt
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const summary = {
+            install: Number('${{ steps.install.outputs.status }}'),
+            auditAll: Number('${{ steps.dependency-audit.outputs.all_status }}'),
+            auditProduction: Number('${{ steps.dependency-audit.outputs.prod_status }}'),
+            dependencyTree: Number('${{ steps.dependency-audit.outputs.tree_status }}'),
+            lint: Number('${{ steps.lint.outputs.status }}'),
+            build: Number('${{ steps.build.outputs.status }}')
+          };
+          fs.writeFileSync('audit/summary.json', JSON.stringify(summary, null, 2));
+          NODE
+
+      - name: Upload diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08
+        with:
+          name: quality-audit-evidence
+          path: audit/
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Enforce zero audit findings and clean validation
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const summary = JSON.parse(fs.readFileSync('audit/summary.json', 'utf8'));
+          const report = JSON.parse(fs.readFileSync('audit/npm-audit.json', 'utf8'));
+          const counts = report.metadata?.vulnerabilities ?? {};
+          const total = Object.values(counts).reduce((n, value) => n + Number(value || 0), 0);
+          console.log('Validation summary:', summary);
+          console.log('npm audit counts:', counts);
+          if (summary.install !== 0 || summary.lint !== 0 || summary.build !== 0 || total !== 0) {
+            console.error('Audit gate failed. Inspect the uploaded evidence artifact.');
+            process.exit(1);
+          }
+          NODE
