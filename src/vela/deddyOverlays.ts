@@ -42,22 +42,7 @@ export interface DeddyOrderLine {
   priceText?: string;
 }
 
-/** Closed trade untuk history markers + entry-exit connector. */
-export interface DeddyClosedTrade {
-  id: string;
-  side: 'buy' | 'sell';
-  entryPrice: number;
-  exitPrice: number;
-  /** Epoch ms entry. */
-  entryTimeMs: number;
-  /** Epoch ms exit / close. */
-  exitTimeMs: number;
-  realizedPnlUsd?: number;
-  label?: string;
-}
-
 let orderLines: DeddyOrderLine[] = [];
-let closedTrades: DeddyClosedTrade[] = [];
 
 export function setDeddyOrderLines(lines: DeddyOrderLine[]): void {
   orderLines = lines.filter((l) => Number.isFinite(l.price) && l.price > 0);
@@ -65,23 +50,6 @@ export function setDeddyOrderLines(lines: DeddyOrderLine[]): void {
 
 export function getDeddyOrderLines(): DeddyOrderLine[] {
   return orderLines;
-}
-
-export function setDeddyClosedTrades(trades: DeddyClosedTrade[]): void {
-  closedTrades = trades.filter(
-    (t) =>
-      Number.isFinite(t.entryPrice) &&
-      t.entryPrice > 0 &&
-      Number.isFinite(t.exitPrice) &&
-      t.exitPrice > 0 &&
-      Number.isFinite(t.entryTimeMs) &&
-      Number.isFinite(t.exitTimeMs) &&
-      t.exitTimeMs >= t.entryTimeMs,
-  );
-}
-
-export function getDeddyClosedTrades(): DeddyClosedTrade[] {
-  return closedTrades;
 }
 
 function toEpochMs(raw: number): number {
@@ -93,34 +61,12 @@ function toEpochSec(raw: number): number {
   return Math.floor(ms / 1000);
 }
 
-function formatOverlayPrice(price: number): string {
-  if (!Number.isFinite(price) || price <= 0) return '';
-  const decimals =
-    price >= 1000 ? 2 : price >= 10 ? 3 : price >= 1 ? 4 : price >= 0.05 ? 5 : 6;
-  return price.toLocaleString('en-US', {
-    minimumFractionDigits: Math.min(decimals, 2),
-    maximumFractionDigits: decimals,
-  });
-}
-
 function resolveLineColor(line: DeddyOrderLine): string {
   if (line.color) return line.color;
   if (line.kind === 'liq') return '#EAB354';
   if (line.kind === 'tp') return '#22C58B';
   if (line.kind === 'sl') return '#E5484D';
   return line.side === 'sell' ? '#E5484D' : '#22C58B';
-}
-
-function resolveLabelTextColor(bgColor: string): string {
-  const hex = bgColor.trim().replace('#', '');
-  if (hex.length === 6) {
-    const r = parseInt(hex.slice(0, 2), 16);
-    const g = parseInt(hex.slice(2, 4), 16);
-    const b = parseInt(hex.slice(4, 6), 16);
-    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    return luminance > 0.56 ? '#0B0B0D' : '#FFFFFF';
-  }
-  return '#0B0B0D';
 }
 
 function resolveLineStyle(line: DeddyOrderLine): 'solid' | 'dashed' | 'dotted' {
@@ -130,13 +76,6 @@ function resolveLineStyle(line: DeddyOrderLine): 'solid' | 'dashed' | 'dotted' {
   if (line.lineStyle) return line.lineStyle;
   if (line.kind === 'entry') return 'solid';
   return 'dashed';
-}
-
-function resolveClosedColor(trade: DeddyClosedTrade): string {
-  if (typeof trade.realizedPnlUsd === 'number' && Number.isFinite(trade.realizedPnlUsd)) {
-    return trade.realizedPnlUsd >= 0 ? '#22C58B' : '#E5484D';
-  }
-  return trade.side === 'sell' ? '#E5484D' : '#22C58B';
 }
 
 /** Hitung jarak waktu antar candle (ms) dari histori bar atau fallback timeframe Vela. */
@@ -175,7 +114,6 @@ export function buildDeddyOrderOverlayOutput(
   lines: ReadonlyArray<DeddyOrderLine>,
   bars: ReadonlyArray<Pick<OHLCV, 'time'>>,
   velaTimeframe?: string,
-  trades: ReadonlyArray<DeddyClosedTrade> = [],
 ): Pick<NativeIndicatorOutput, 'series' | 'priceLines' | 'labels'> {
   const validLines = lines.filter((l) => Number.isFinite(l.price) && l.price > 0);
   const hasBars = bars.length > 0;
@@ -193,8 +131,6 @@ export function buildDeddyOrderOverlayOutput(
     const lineStyle = resolveLineStyle(line);
     const isLiq = line.kind === 'liq' || (line.label ?? '').toUpperCase().includes('LIQ');
     const shortTitle = line.label ?? (isLiq ? 'LIQ' : `ORDER ${idx + 1}`);
-    const displayPrice = line.priceText ?? formatOverlayPrice(line.price);
-    const badgeText = displayPrice ? `${shortTitle} · ${displayPrice}` : shortTitle;
 
     priceLines.push({
       id: stableSeriesId({
@@ -224,101 +160,19 @@ export function buildDeddyOrderOverlayOutput(
         x: labelTimeMs,
         y: line.price,
         yloc: 'price',
-        text: badgeText,
+        text: '',
         style: 'label_left',
         color,
-        textColor: resolveLabelTextColor(color),
         size: 'tiny',
-        textAlign: 'left',
+        textAlign: 'center',
         fontFamily: 'monospace',
-        bold: true,
+        bold: false,
         overlay: true,
       });
     }
   });
 
-  // --- Closed trade markers + entry-exit connectors ---
-  const MAX_CLOSED_ON_CHART = 40;
-  const recentTrades = trades.slice(-MAX_CLOSED_ON_CHART);
-
-  recentTrades.forEach((trade, tIdx) => {
-    const color = resolveClosedColor(trade);
-    const entrySec = toEpochSec(trade.entryTimeMs);
-    const exitSec = toEpochSec(trade.exitTimeMs);
-    const pnlText =
-      typeof trade.realizedPnlUsd === 'number' && Number.isFinite(trade.realizedPnlUsd)
-        ? ` ${trade.realizedPnlUsd >= 0 ? '+' : ''}${trade.realizedPnlUsd.toFixed(2)}`
-        : '';
-
-    labels.push({
-      id: stableSeriesId({
-        instanceId: DEDDY_ORDERS_TYPE,
-        kind: 'label',
-        title: `centry-${trade.id}`,
-        ordinal: 1000 + tIdx * 2,
-      }),
-      paneId: '',
-      xloc: 'bar_time',
-      x: trade.entryTimeMs,
-      y: trade.entryPrice,
-      yloc: 'price',
-      text: trade.side === 'buy' ? `▲ E${pnlText}` : `▼ E${pnlText}`,
-      style: 'label_center',
-      color,
-      textColor: resolveLabelTextColor(color),
-      size: 'tiny',
-      textAlign: 'center',
-      fontFamily: 'monospace',
-      bold: true,
-      overlay: true,
-    });
-
-    labels.push({
-      id: stableSeriesId({
-        instanceId: DEDDY_ORDERS_TYPE,
-        kind: 'label',
-        title: `cexit-${trade.id}`,
-        ordinal: 1001 + tIdx * 2,
-      }),
-      paneId: '',
-      xloc: 'bar_time',
-      x: trade.exitTimeMs,
-      y: trade.exitPrice,
-      yloc: 'price',
-      text: trade.side === 'buy' ? '▲ X' : '▼ X',
-      style: 'label_center',
-      color,
-      textColor: resolveLabelTextColor(color),
-      size: 'tiny',
-      textAlign: 'center',
-      fontFamily: 'monospace',
-      bold: true,
-      overlay: true,
-    });
-
-    if (hasBars && exitSec > entrySec) {
-      const points: SeriesPoint[] = [
-        { time: entrySec as any, value: trade.entryPrice },
-        { time: exitSec as any, value: trade.exitPrice },
-      ];
-      series.push({
-        id: stableSeriesId({
-          instanceId: DEDDY_ORDERS_TYPE,
-          kind: 'line',
-          title: `cconn-${trade.id}`,
-          ordinal: 2000 + tIdx,
-        }),
-        paneId: '',
-        type: 'line',
-        points,
-        color,
-        lineWidth: 1.25,
-        lineStyle: 'solid',
-        overlay: true,
-      } as SeriesSpec);
-    }
-  });
-
+  // Closed-trade markers and entry/exit connectors are intentionally not rendered.
   return { series, priceLines, labels };
 }
 
@@ -355,7 +209,6 @@ export function registerDeddyOrdersOverlay(): void {
           getDeddyOrderLines(),
           latestBars,
           ctx.timeframe,
-          getDeddyClosedTrades(),
         );
         ctx.emit(output);
       };

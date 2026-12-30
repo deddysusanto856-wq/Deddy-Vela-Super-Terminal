@@ -8,7 +8,7 @@ Terminal charting & paper trading profesional (crypto, DEX, forex, emas/komodita
 
 - Engine chart tunggal **Vela™** (`@luxalgo/vela`)
 - 70+ indikator native Vela + 68 indikator kustom Deddy
-- Paper trading multi-penyedia + **closed trade history markers & entry–exit connectors** di chart
+- Paper trading multi-penyedia; chart menampilkan level order aktif tanpa teks label
 - Katalog & pencarian global dari **22 API publik tanpa API key**
 - PWA installable (fullscreen / standalone)
 
@@ -34,9 +34,10 @@ Terminal charting & paper trading profesional (crypto, DEX, forex, emas/komodita
 - Auto-fit view pada ganti aset / timeframe / resize
 - Overlay paper trading (`deddy.orders`):
   - Order **open**: ENTRY / TP / SL / LIQ
-  - Order **closed**: marker entry + exit + connector line (warna mengikuti PnL)
+  - Order **closed**: tidak digambar pada chart; riwayat tetap tersimpan di History Trade
 
-### Indikator
+### Unified Indicator Library
+- Satu katalog indikator terpadu untuk overlay dan panel, dengan pengaturan terpusat.
 - 68 kustom Deddy di `src/vela/classicIndicators.ts` (Support & Resistance 10 zona, TRM Array, Squeeze, VWAP, dll.)
 - Plus indikator native Vela
 
@@ -90,10 +91,12 @@ docker build -t deddy-vela-super-terminal .
 docker run -p 3000:3000 -e NODE_ENV=production deddy-vela-super-terminal
 ```
 
-**Verifikasi API:**
+**Verifikasi API dan stress test:**
 
 ```bash
-node scripts/verify-api-sync.mjs --base https://<your-deployment>
+npm run test:api-sync
+npm run test:api-stress
+node scripts/verify-api-sync.mjs --base https://<your-deployment> --mode quick
 ```
 
 ---
