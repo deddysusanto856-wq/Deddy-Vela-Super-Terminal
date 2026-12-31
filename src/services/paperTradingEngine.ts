@@ -74,32 +74,24 @@ export function computeUnrealizedPnl(
 }
 
 /**
- * Cross-margin reserve policy inherited from the former isolated model:
- * 90% of initial margin is available to absorb losses; the remaining 10%
- * is the maintenance reserve. The resulting maintenance ratio is leverage-
- * dependent, not a fixed percentage of notional.
+ * Shared-wallet paper model: maintenance margin is 10% of each position's
+ * initial-margin equivalent at its current mark price. The open portfolio
+ * shares one equity pool; this is a transparent simulation policy rather
+ * than an exchange-specific maintenance tier schedule.
  */
-export const PAPER_LIQUIDATION_MARGIN_BUFFER = 0.9;
+export const PAPER_MAINTENANCE_MARGIN_RESERVE = 0.1;
 
-export function getPaperMaintenanceMarginRate(
-  leverage: number,
-  side: PaperOrderSide,
-): number | null {
+export function getPaperMaintenanceMarginRate(leverage: number): number | null {
   if (!Number.isFinite(leverage) || leverage < 1) return null;
-  // Preserve the legacy 90%-of-initial-margin loss buffer for each side.
-  const denominator =
-    leverage + (side === 'LONG' ? -PAPER_LIQUIDATION_MARGIN_BUFFER : PAPER_LIQUIDATION_MARGIN_BUFFER);
-  if (denominator <= 0) return null;
-  return (1 - PAPER_LIQUIDATION_MARGIN_BUFFER) / denominator;
+  const rate = PAPER_MAINTENANCE_MARGIN_RESERVE / leverage;
+  return Number.isFinite(rate) && rate > 0 && rate < 1 ? rate : null;
 }
 
 /**
- * Estimate the cross-margin liquidation price for one position.
- *
- * Account equity is the wallet balance plus unrealized PnL from every OTHER
- * open position. Their maintenance requirements are included as well. The
- * target position is solved algebraically at the price where account equity
- * equals total maintenance margin.
+ * Solve the portfolio-wide cross-margin liquidation threshold for one asset.
+ * Equity is wallet balance plus mark-to-market PnL across every open position;
+ * maintenance is aggregated across the same portfolio. A missing mark or
+ * malformed open position fails closed instead of understating account risk.
  */
 export interface CrossMarginLiquidationLevel {
   price: number;
@@ -121,7 +113,9 @@ export function computeCrossMarginLiquidationLevel(
     !Number.isFinite(targetOrder.entryPrice) ||
     targetOrder.entryPrice <= 0 ||
     !Number.isFinite(targetOrder.leverage) ||
-    targetOrder.leverage <= 1
+    targetOrder.leverage < 1 ||
+    typeof targetOrder.orderId !== 'string' ||
+    !targetOrder.orderId.trim()
   ) {
     return null;
   }
@@ -131,13 +125,16 @@ export function computeCrossMarginLiquidationLevel(
     targetOrder.market,
     targetOrder.sourceId,
   );
-  const positions = portfolioOrders.some((order) => order.orderId === targetOrder.orderId)
-    ? portfolioOrders
-    : [...portfolioOrders, targetOrder];
+  const positionsById = new Map<string, PaperOrder>();
+  for (const order of portfolioOrders) {
+    if (order.status !== 'open') continue;
+    if (typeof order.orderId !== 'string' || !order.orderId.trim()) return null;
+    positionsById.set(order.orderId, order);
+  }
+  // The requested target is canonical if a stale duplicate with the same ID exists.
+  positionsById.set(targetOrder.orderId, targetOrder);
+  const positions = [...positionsById.values()];
 
-  // Equity minus maintenance margin is affine in the target asset's price.
-  // Positions sharing that asset move together; other assets contribute their
-  // latest mark-to-market PnL and maintenance requirements.
   let fixedUnrealizedPnl = 0;
   let fixedMaintenanceMargin = 0;
   let sameAssetPnlConstant = 0;
@@ -150,15 +147,18 @@ export function computeCrossMarginLiquidationLevel(
       !Number.isFinite(order.quantity) ||
       order.quantity <= 0 ||
       !Number.isFinite(order.entryPrice) ||
-      order.entryPrice <= 0
+      order.entryPrice <= 0 ||
+      !Number.isFinite(order.marginUsd) ||
+      order.marginUsd <= 0 ||
+      !Number.isFinite(order.leverage) ||
+      order.leverage < 1 ||
+      (order.side !== 'LONG' && order.side !== 'SHORT')
     ) {
-      continue;
-    }
-
-    const maintenanceRate = getPaperMaintenanceMarginRate(order.leverage, order.side);
-    if (maintenanceRate === null || maintenanceRate < 0 || maintenanceRate > 1) {
       return null;
     }
+
+    const maintenanceRate = getPaperMaintenanceMarginRate(order.leverage);
+    if (maintenanceRate === null) return null;
 
     const quantity = order.quantity;
     const isTargetAsset =
@@ -172,9 +172,8 @@ export function computeCrossMarginLiquidationLevel(
     }
 
     const assetKey = getPaperAssetKey(order.symbol, order.market, order.sourceId);
-    const liveMark = markPrices[assetKey];
-    const markPrice =
-      Number.isFinite(liveMark) && liveMark > 0 ? liveMark : order.entryPrice;
+    const markPrice = markPrices[assetKey];
+    if (!Number.isFinite(markPrice) || markPrice <= 0) return null;
     const pnl = computeOrderPnl(
       order.side,
       order.entryPrice,
@@ -182,12 +181,12 @@ export function computeCrossMarginLiquidationLevel(
       quantity,
       order.marginUsd,
     );
+    if (!Number.isFinite(pnl.pnlUsd)) return null;
     fixedUnrealizedPnl += pnl.pnlUsd;
     fixedMaintenanceMargin += maintenanceRate * markPrice * quantity;
   }
 
-  // A positive slope means equity surplus improves as price rises: risk is
-  // therefore on a fall. A negative slope means the risk is on a rise.
+  // The root occurs where shared equity equals total maintenance margin.
   const slope = sameAssetPnlPriceCoefficient - sameAssetMaintenancePriceCoefficient;
   if (!Number.isFinite(slope) || Math.abs(slope) < 1e-12) return null;
   const intercept =
