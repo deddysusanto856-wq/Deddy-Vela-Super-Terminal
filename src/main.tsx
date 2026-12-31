@@ -9,6 +9,7 @@ import { installGlobalButtonSounds } from './services/soundEngine.ts';
 import { applyPerfTier } from './services/perfTier.ts';
 import './index.css';
 import './liquidGlassTheme.css';
+import './liquidGlassFinish.css';
 
 // Terapkan tema terang sebelum React mount, termasuk saat dibuka dari PWA cache lama.
 if (typeof document !== 'undefined') document.documentElement.classList.remove('dark');
@@ -26,7 +27,7 @@ applyPerfTier();
  *   1. Muat ulang sekali ketika SW baru mengambil alih halaman (controllerchange)
  *      — hanya bila halaman memang sudah terkontrol (bukan install pertama).
  *   2. Periksa SW baru setiap kali aplikasi kembali ke foreground dan setiap
- *      15 menit selama sesi terbuka, agar instalan yang jarang ditutup tetap
+ *      5 menit selama sesi terbuka, agar instalan yang jarang ditutup tetap
  *      mengikuti deploy terakhir.
  */
 function setupServiceWorkerRuntime(): void {
