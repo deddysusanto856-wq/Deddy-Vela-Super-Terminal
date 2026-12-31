@@ -51,8 +51,29 @@ const closeEnough = (actual: number | null, expected: number, label: string) => 
   );
   assert.equal(long.liquidationPrice, null, 'new LONG orders must not store per-position thresholds');
   assert.equal(short.liquidationPrice, null, 'new SHORT orders must not store per-position thresholds');
+
+  const underwaterBalance = computeCrossMarginLiquidationPrice(long, [long], -1, {});
+  assert.notEqual(underwaterBalance, null, 'an interim negative wallet balance must remain calculable during batch settlement');
 }
 
+// If the portfolio is already beyond the cross-margin threshold, a gap is
+// filled at the current market mark, never at a stale favorable threshold.
+{
+  const long = makeOrder('gap-liquidation', 'LONG');
+  const key = getPaperAssetKey(long.symbol, long.market, long.sourceId);
+  const result = evaluateAutoTriggers(
+    [long],
+    { [key]: 90 },
+    2_000,
+    undefined,
+    undefined,
+    -1,
+  );
+  assert.equal(result.triggeredClosed.length, 1);
+  assert.equal(result.triggeredClosed[0].closeReason, 'LIQ');
+  assert.equal(result.triggeredClosed[0].exitPrice, 90, 'gap liquidation must settle at the current market mark');
+}
+ 
 // Legacy isolated liquidation levels must never trigger without shared wallet context.
 {
   const legacy = {
