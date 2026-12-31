@@ -25,6 +25,15 @@ import { AppScreen } from './components/AppScreen';
 export default function App() {
   const shell = useTerminalShellState();
   const paper = usePaperTradingState();
+  useEffect(() => {
+    try {
+      window.localStorage.removeItem('deddy-st-auto-strategy-daily-v1');
+      window.localStorage.removeItem('deddy-st-auto-strategy-enabled-v1');
+    } catch {
+      // The retired feature is not loaded by this build when storage is unavailable.
+    }
+  }, []);
+
   const account = useAccountWorkspaceState({
     candleColors: shell.candleColors,
     symbol: shell.symbol,

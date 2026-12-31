@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 // Engine chart tunggal: Vela™ (@luxalgo/vela) dengan seluruh fitur terintegrasi.
 const VelaChartPanel = lazy(() => import('./VelaChartPanel'));
-import { AutoStrategyOverlay } from './AutoStrategyOverlay';
 const AssetHomeScreen = lazy(() => import('./AssetHomeScreen').then((m) => ({default: m.AssetHomeScreen})));
 const AccountOverviewScreen = lazy(() => import('./AccountOverviewScreen').then((m) => ({default: m.AccountOverviewScreen})));
 const QuickActionsPanel = lazy(() => import('./QuickActionsPanel').then((m) => ({default: m.QuickActionsPanel})));
@@ -668,17 +667,6 @@ export function AppScreen(props: AppScreenProps) {
                 />
               </Suspense>
             </ErrorBoundary>
-            <AutoStrategyOverlay
-              symbol={symbol}
-              market={market}
-              timeframe={timeframe}
-              candles={candles}
-              candlesContextKey={candlesContextKey}
-              paperBalance={paperBalance}
-              paperOrders={paperOrders}
-              finInstrument={finInstrument}
-              onOpenPaperOrder={handleOpenPaperOrder}
-            />
           </div>
         </div>
       </main>

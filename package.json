@@ -1,7 +1,7 @@
 {
   "name": "deddy-vela-super-terminal",
   "private": true,
-  "version": "2.25.3",
+  "version": "2.26.0",
   "description": "Deddy Vela Super Terminal — charting & paper trading terminal (Vela™ engine). Current version only.",
   "type": "module",
   "scripts": {
@@ -17,9 +17,10 @@
     "test:api-sync": "node scripts/verify-api-sync.mjs --mode full --rounds 3 --concurrency 4",
     "test:api-stress": "node scripts/verify-api-sync.mjs --mode stress --rounds 6 --concurrency 8",
     "test:bundle-budget": "node scripts/check-bundle-budget.mjs",
-    "test:trend-strategy": "tsx scripts/test-trend-strategy.ts",
     "test:paper-risk": "tsx scripts/test-paper-trading-risk.ts",
     "test:order-overlays": "tsx scripts/test-order-overlays.ts",
+    "test:drawing-gestures": "tsx scripts/test-drawing-gestures.ts",
+    "test:drawing-persistence": "tsx scripts/test-drawing-persistence.ts",
     "test:binance-proxy": "node scripts/test-binance-proxy.mjs"
   },
   "dependencies": {

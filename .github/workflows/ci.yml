@@ -29,10 +29,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Test trend strategy
-        run: npm run test:trend-strategy
       - name: Test cross-margin and liquidation risk
         run: npm run test:paper-risk
+      - name: Test unified drag drawing gestures
+        run: npm run test:drawing-gestures
+      - name: Test symbol-scoped drawing persistence
+        run: npm run test:drawing-persistence
       - name: Test chart order labels and lines
         run: npm run test:order-overlays
       - name: Test Binance proxy allowlist and validation
