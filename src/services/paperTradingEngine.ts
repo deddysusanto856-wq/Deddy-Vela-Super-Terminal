@@ -107,7 +107,6 @@ export function computeCrossMarginLiquidationLevel(
   if (
     targetOrder.status !== 'open' ||
     !Number.isFinite(accountBalance) ||
-    accountBalance < 0 ||
     !Number.isFinite(targetOrder.quantity) ||
     targetOrder.quantity <= 0 ||
     !Number.isFinite(targetOrder.entryPrice) ||
@@ -597,8 +596,19 @@ export function evaluateAutoTriggers(
           ? hitAtOrBelow(effLow, liquidationLevel.price)
           : hitAtOrAbove(effHigh, liquidationLevel.price);
       if (liqHit) {
+        const crossedFromSafeSide =
+          liquidationLevel.direction === 'below'
+            ? effHigh >= liquidationLevel.price
+            : effLow <= liquidationLevel.price;
+        const liquidationFillPrice = crossedFromSafeSide
+          ? liquidationLevel.price
+          : hasFreshAssetTick && hasLivePrice
+            ? livePrice
+            : liquidationLevel.direction === 'below'
+              ? effHigh
+              : effLow;
         settleIntoSimulation({
-          ...closePaperOrder(order, liquidationLevel.price, 'LIQ', nowMs),
+          ...closePaperOrder(order, liquidationFillPrice, 'LIQ', nowMs),
           liquidationPrice: liquidationLevel.price,
         });
         continue;
