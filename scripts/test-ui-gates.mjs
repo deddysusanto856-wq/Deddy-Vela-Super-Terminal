@@ -9,6 +9,7 @@ const main = read('src/main.tsx');
 const portal = read('src/components/WebPortal.tsx');
 const installGate = read('src/components/PWAInstallGate.tsx');
 const appScreen = read('src/components/AppScreen.tsx');
+const velaChart = read('src/components/VelaChartPanel.tsx');
 const app = read('src/App.tsx');
 const shell = read('src/app/useTerminalShellState.ts');
 
@@ -29,5 +30,10 @@ assert.equal(count(appScreen, "['trade', 'Trade', Activity]"), 1, 'Trade must ha
 assert(!appScreen.includes("navigateMainScreen('trade')"), 'duplicate chart Trade shortcut must be absent');
 assert.equal(count(appScreen, 'onClick={handleResetChartDefault}'), 1, 'Reset Chart must have one entry');
 assert.equal(count(appScreen, 'onClick={() => setIsCandleColorOpen(true)}'), 1, 'Candle Colors must have one entry');
+assert.equal(count(appScreen, 'onOpenIndicatorLibrary={() => {'), 1, 'the Vela toolbar must provide the single indicator-library entry');
+assert.equal(count(velaChart, 'registerWidgetAction({'), 1, 'the native indicator action must be registered once');
+assert.equal(count(appScreen, 'setIsIndicatorsOpen(true)'), 1, 'the indicator dialog must have one activation path');
+assert.equal(count(appScreen, 'setIsAccountOpen(true)'), 1, 'account management must have one activation path');
+assert(!appScreen.includes('getSafePhotoUrl'), 'the duplicate header account shortcut must be absent');
 
-console.log('PASS: one installation gate and one primary entry for each consolidated chart action');
+console.log('PASS: one installation, indicator, account, and chart-action gate');
