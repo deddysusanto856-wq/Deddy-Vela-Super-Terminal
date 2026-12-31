@@ -12,15 +12,18 @@ const levels: DeddyOrderLine[] = [
 ];
 
 const output = buildDeddyOrderOverlayOutput(levels, [{ time: 1_700_000_000 }], '1m');
+const series = output.series ?? [];
+const priceLines = output.priceLines ?? [];
+const labels = output.labels ?? [];
 
-assert.equal(output.series.length, 0, 'order overlays must not create extra information panels');
-assert.equal(output.priceLines.length, 5, 'only valid horizontal price levels should render');
+assert.equal(series.length, 0, 'order overlays must not create extra information panels');
+assert.equal(priceLines.length, 5, 'only valid horizontal price levels should render');
 assert.deepEqual(
-  output.labels.map((label) => label.text),
+  labels.map((label) => label.text),
   ['BUY', 'SELL', 'TP', 'SL', 'LIQ'],
   'only fixed short order labels may be shown',
 );
-assert.ok(output.priceLines.every((line) => line.title === undefined), 'price lines must not append descriptions');
-assert.equal(output.priceLines[4]?.lineStyle, 'dashed', 'cross-margin liquidation must remain dashed');
+assert.ok(priceLines.every((line) => line.title === undefined), 'price lines must not append descriptions');
+assert.equal(priceLines[4]?.lineStyle, 'dashed', 'cross-margin liquidation must remain dashed');
 
 console.log('PASS: fixed order labels, horizontal levels, and no descriptive chart text');
