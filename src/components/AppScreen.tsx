@@ -43,7 +43,6 @@ import { type WatchlistRecord } from '../services/localWorkspaceDb';
 import { type DeddyOrderLine } from '../vela/deddyOverlays';
 import { type TerminalMarketRef } from '../vela/marketMap';
 import {
-  getSafePhotoUrl,
   type FavoriteAssetTarget,
   type MainScreen,
 } from '../app/terminalHelpers';
@@ -565,37 +564,6 @@ export function AppScreen(props: AppScreenProps) {
               <Maximize2 className="w-4 h-4 text-[#EAB354] shrink-0" />
             </button>
 
-            <button
-              type="button"
-              onClick={() => setIsAccountOpen(true)}
-              title={
-                user
-                  ? `${user.displayName || user.email} · Lokal ${syncStatus}`
-                  : 'Akun Lokal & Database Perangkat'
-              }
-              aria-label={user ? `Akun ${user.displayName || user.email}` : 'Akun'}
-              className="h-10 w-10 flex items-center justify-center rounded-xl bg-[#0B0B0D] hover:bg-white/[0.07] active:bg-white/[0.1] border border-white/[0.1] text-[#F2F0EB] transition-colors shrink-0"
-            >
-              {user ? (
-                (() => {
-                  const safePhoto = getSafePhotoUrl(user.photoURL);
-                  return safePhoto ? (
-                    <img
-                      src={safePhoto}
-                      alt={user.displayName || 'Akun'}
-                      className="w-5 h-5 rounded-full object-cover shrink-0"
-                      referrerPolicy="no-referrer"
-                    />
-                  ) : (
-                    <span className="w-5 h-5 rounded-full bg-[#D99B38]/25 text-[#F5C970] text-xs font-bold flex items-center justify-center shrink-0">
-                      {(user.displayName || user.email || 'T')[0].toUpperCase()}
-                    </span>
-                  );
-                })()
-              ) : (
-                <UserIcon className="w-4 h-4 text-[#EAB354] shrink-0" />
-              )}
-            </button>
           </div>
         </div>
       </header>
@@ -629,7 +597,6 @@ export function AppScreen(props: AppScreenProps) {
                   onMarketChange={handleVelaMarketChange}
                   onRequestGlobalSearch={(q) => openAssetSearch('chart', 'global', q ?? '')}
                   onOpenIndicatorSettings={handleOpenVelaIndicatorSettings}
-                  onOpenIndicatorLibrary={() => setIsIndicatorsOpen(true)}
                   onNativeIndicatorCatalogChange={setNativeIndicators}
                   onSyncIndicatorVisibility={handleSyncVelaIndicatorVisibility}
                   onSyncIndicatorParams={handleUpdateIndicatorParams}
