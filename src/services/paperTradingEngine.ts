@@ -128,9 +128,11 @@ export function computeCrossMarginLiquidationLevel(
   for (const order of portfolioOrders) {
     if (order.status !== 'open') continue;
     if (typeof order.orderId !== 'string' || !order.orderId.trim()) return null;
+    // Duplicate IDs are ambiguous portfolio data; do not silently undercount exposure.
+    if (positionsById.has(order.orderId)) return null;
     positionsById.set(order.orderId, order);
   }
-  // The requested target is canonical if a stale duplicate with the same ID exists.
+  // The target argument is authoritative when it is already in the portfolio.
   positionsById.set(targetOrder.orderId, targetOrder);
   const positions = [...positionsById.values()];
 
