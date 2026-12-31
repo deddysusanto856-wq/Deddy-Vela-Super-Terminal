@@ -13,13 +13,15 @@
 //   node scripts/verify-api-sync.mjs [--base URL] [--mode quick|full|stress]
 //        [--rounds N] [--concurrency K] [--out report] [--only id,id] [--json]
 //
-// Default --base = VERCEL_BASE_URL atau deployment production Deddy Vela Super Terminal yang aktif.
+// Default --base = VERCEL_BASE_URL atau productionOrigin dari site.config.json. Override hanya untuk preview/local QA.
 // Exit code: 0 = semua lulus (zero error), 1 = ada kegagalan, 2 = salah pakai.
 // ============================================================================
 
 import { setTimeout as sleep } from 'node:timers/promises';
+import { readFileSync } from 'node:fs';
 
-const BASE_DEFAULT = process.env.VERCEL_BASE_URL || 'https://deddy-vela-super-terminal-iota.vercel.app';
+const siteConfig = JSON.parse(readFileSync(new URL('../site.config.json', import.meta.url), 'utf8'));
+const BASE_DEFAULT = process.env.VERCEL_BASE_URL || new URL(siteConfig.productionOrigin).origin;
 
 // ---------------------------------------------------------------------------
 // Definisi penyedia + rute uji. Path, param & nilai sanity mengikuti rute yang
@@ -149,7 +151,6 @@ if (!/^https?:\/\/.+/.test(BASE)) {
 }
 
 // Registry parity: every configured source must have a corresponding live probe.
-const { readFileSync } = await import('node:fs');
 const registrySource = readFileSync(new URL('../src/services/financialSources.ts', import.meta.url), 'utf8');
 const registryIds = [...registrySource.matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]);
 const probeIds = PROVIDERS.map((p) => p.id);
