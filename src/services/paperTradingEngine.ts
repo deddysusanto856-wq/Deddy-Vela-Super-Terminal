@@ -89,6 +89,148 @@ export function computeUnrealizedPnl(
   return computeOrderPnl(order.side, order.entryPrice, markPrice, order.quantity, order.marginUsd);
 }
 
+/**
+ * Cross-margin reserve policy inherited from the former isolated model:
+ * 90% of initial margin is available to absorb losses; the remaining 10%
+ * is the maintenance reserve. The resulting maintenance ratio is leverage-
+ * dependent, not a fixed percentage of notional.
+ */
+export const PAPER_LIQUIDATION_MARGIN_BUFFER = 0.9;
+
+export function getPaperMaintenanceMarginRate(
+  leverage: number,
+  side: PaperOrderSide,
+): number | null {
+  if (!Number.isFinite(leverage) || leverage < 1) return null;
+  // Preserve the legacy 90%-of-initial-margin loss buffer for each side.
+  const denominator =
+    leverage + (side === 'LONG' ? -PAPER_LIQUIDATION_MARGIN_BUFFER : PAPER_LIQUIDATION_MARGIN_BUFFER);
+  if (denominator <= 0) return null;
+  return (1 - PAPER_LIQUIDATION_MARGIN_BUFFER) / denominator;
+}
+
+/**
+ * Estimate the cross-margin liquidation price for one position.
+ *
+ * Account equity is the wallet balance plus unrealized PnL from every OTHER
+ * open position. Their maintenance requirements are included as well. The
+ * target position is solved algebraically at the price where account equity
+ * equals total maintenance margin.
+ */
+export interface CrossMarginLiquidationLevel {
+  price: number;
+  direction: 'below' | 'above';
+}
+
+export function computeCrossMarginLiquidationLevel(
+  targetOrder: PaperOrder,
+  portfolioOrders: readonly PaperOrder[],
+  accountBalance: number,
+  markPrices: Readonly<Record<string, number>>,
+): CrossMarginLiquidationLevel | null {
+  if (
+    targetOrder.status !== 'open' ||
+    !Number.isFinite(accountBalance) ||
+    accountBalance < 0 ||
+    !Number.isFinite(targetOrder.quantity) ||
+    targetOrder.quantity <= 0 ||
+    !Number.isFinite(targetOrder.entryPrice) ||
+    targetOrder.entryPrice <= 0 ||
+    !Number.isFinite(targetOrder.leverage) ||
+    targetOrder.leverage <= 1
+  ) {
+    return null;
+  }
+
+  const targetAssetKey = getPaperAssetKey(
+    targetOrder.symbol,
+    targetOrder.market,
+    targetOrder.sourceId,
+  );
+  const positions = portfolioOrders.some((order) => order.orderId === targetOrder.orderId)
+    ? portfolioOrders
+    : [...portfolioOrders, targetOrder];
+
+  // Equity minus maintenance margin is affine in the target asset's price.
+  // Positions sharing that asset move together; other assets contribute their
+  // latest mark-to-market PnL and maintenance requirements.
+  let fixedUnrealizedPnl = 0;
+  let fixedMaintenanceMargin = 0;
+  let sameAssetPnlConstant = 0;
+  let sameAssetPnlPriceCoefficient = 0;
+  let sameAssetMaintenancePriceCoefficient = 0;
+
+  for (const order of positions) {
+    if (order.status !== 'open') continue;
+    if (
+      !Number.isFinite(order.quantity) ||
+      order.quantity <= 0 ||
+      !Number.isFinite(order.entryPrice) ||
+      order.entryPrice <= 0
+    ) {
+      continue;
+    }
+
+    const maintenanceRate = getPaperMaintenanceMarginRate(order.leverage, order.side);
+    if (maintenanceRate === null || maintenanceRate < 0 || maintenanceRate > 1) {
+      return null;
+    }
+
+    const quantity = order.quantity;
+    const isTargetAsset =
+      getPaperAssetKey(order.symbol, order.market, order.sourceId) === targetAssetKey;
+    if (isTargetAsset) {
+      const direction = order.side === 'LONG' ? 1 : -1;
+      sameAssetPnlPriceCoefficient += direction * quantity;
+      sameAssetPnlConstant -= direction * quantity * order.entryPrice;
+      sameAssetMaintenancePriceCoefficient += maintenanceRate * quantity;
+      continue;
+    }
+
+    const assetKey = getPaperAssetKey(order.symbol, order.market, order.sourceId);
+    const liveMark = markPrices[assetKey];
+    const markPrice =
+      Number.isFinite(liveMark) && liveMark > 0 ? liveMark : order.entryPrice;
+    const pnl = computeOrderPnl(
+      order.side,
+      order.entryPrice,
+      markPrice,
+      quantity,
+      order.marginUsd,
+    );
+    fixedUnrealizedPnl += pnl.pnlUsd;
+    fixedMaintenanceMargin += maintenanceRate * markPrice * quantity;
+  }
+
+  // A positive slope means equity surplus improves as price rises: risk is
+  // therefore on a fall. A negative slope means the risk is on a rise.
+  const slope = sameAssetPnlPriceCoefficient - sameAssetMaintenancePriceCoefficient;
+  if (!Number.isFinite(slope) || Math.abs(slope) < 1e-12) return null;
+  const intercept =
+    accountBalance + fixedUnrealizedPnl + sameAssetPnlConstant - fixedMaintenanceMargin;
+  const liquidationPrice = -intercept / slope;
+  if (!Number.isFinite(liquidationPrice) || liquidationPrice <= 0) return null;
+
+  return {
+    price: liquidationPrice,
+    direction: slope > 0 ? 'below' : 'above',
+  };
+}
+
+export function computeCrossMarginLiquidationPrice(
+  targetOrder: PaperOrder,
+  portfolioOrders: readonly PaperOrder[],
+  accountBalance: number,
+  markPrices: Readonly<Record<string, number>>,
+): number | null {
+  return computeCrossMarginLiquidationLevel(
+    targetOrder,
+    portfolioOrders,
+    accountBalance,
+    markPrices,
+  )?.price ?? null;
+}
+
 export function computeOrdersProjectedPnl(
   orders: PaperOrder[],
   targetPrice: number,
@@ -245,9 +387,9 @@ export function closePaperOrder(
     order.quantity,
     order.marginUsd,
   );
-  // Isolated margin liquidation caps loss at -marginUsd
-  const realizedPnlUsd =
-    closeReason === 'LIQ' ? Math.max(-order.marginUsd, rawPnl) : rawPnl;
+  // Cross-margin liquidation is charged to the shared account equity, not
+  // capped at this position's isolated margin allocation.
+  const realizedPnlUsd = rawPnl;
   const roePct = order.marginUsd > 0 ? (realizedPnlUsd / order.marginUsd) * 100 : 0;
 
   return {
@@ -388,9 +530,25 @@ export function evaluateAutoTriggers(
   nowMs = Date.now(),
   priceUpdatedAtByAssetKey?: Record<string, number>,
   priceRangeByOrderOrAsset?: Record<string, OrderPriceEnvelope>,
+  accountBalance?: number,
 ): { remainingOpen: PaperOrder[]; triggeredClosed: PaperOrder[] } {
   const remainingOpen: PaperOrder[] = [];
   const triggeredClosed: PaperOrder[] = [];
+  // Recalculate cross-margin after each close. This prevents a batch of
+  // positions from all liquidating against the same pre-close equity snapshot.
+  let portfolioOrders = openOrders.filter((order) => order.status === 'open');
+  let simulatedBalance =
+    typeof accountBalance === 'number' && Number.isFinite(accountBalance)
+      ? accountBalance
+      : null;
+
+  const settleIntoSimulation = (closed: PaperOrder) => {
+    triggeredClosed.push(closed);
+    portfolioOrders = portfolioOrders.filter((item) => item.orderId !== closed.orderId);
+    if (simulatedBalance !== null) {
+      simulatedBalance += closed.realizedPnlUsd;
+    }
+  };
 
   for (const order of openOrders) {
     if (order.status !== 'open') continue;
@@ -437,38 +595,59 @@ export function evaluateAutoTriggers(
       continue;
     }
 
-    // 1. Check Liquidation first
-    if (order.liquidationPrice !== null) {
+    // 1. Cross-margin liquidation has priority over user SL/TP.
+    const dynamicLiquidationLevel =
+      simulatedBalance !== null
+        ? computeCrossMarginLiquidationLevel(
+            order,
+            portfolioOrders,
+            simulatedBalance,
+            priceByAssetKey,
+          )
+        : null;
+    const liquidationLevel =
+      simulatedBalance !== null
+        ? dynamicLiquidationLevel
+        : order.liquidationPrice !== null
+          ? {
+              price: order.liquidationPrice,
+              direction: order.side === 'LONG' ? 'below' as const : 'above' as const,
+            }
+          : null;
+    if (liquidationLevel && liquidationLevel.price > 0) {
       const liqHit =
-        order.side === 'LONG'
-          ? hitAtOrBelow(effLow, order.liquidationPrice)
-          : hitAtOrAbove(effHigh, order.liquidationPrice);
+        liquidationLevel.direction === 'below'
+          ? hitAtOrBelow(effLow, liquidationLevel.price)
+          : hitAtOrAbove(effHigh, liquidationLevel.price);
       if (liqHit) {
-        triggeredClosed.push(closePaperOrder(order, order.liquidationPrice, 'LIQ', nowMs));
+        settleIntoSimulation({
+          ...closePaperOrder(order, liquidationLevel.price, 'LIQ', nowMs),
+          liquidationPrice: liquidationLevel.price,
+        });
         continue;
       }
     }
 
-    // 2. Check Stop Loss
+    // 2. Check Stop Loss.
     if (order.stopLoss !== null) {
       const slHit =
         order.side === 'LONG'
           ? hitAtOrBelow(effLow, order.stopLoss)
           : hitAtOrAbove(effHigh, order.stopLoss);
       if (slHit) {
-        triggeredClosed.push(closePaperOrder(order, order.stopLoss, 'SL', nowMs));
+        settleIntoSimulation(closePaperOrder(order, order.stopLoss, 'SL', nowMs));
         continue;
       }
     }
 
-    // 3. Check Take Profit
+    // 3. Check Take Profit.
     if (order.takeProfit !== null) {
       const tpHit =
         order.side === 'LONG'
           ? hitAtOrAbove(effHigh, order.takeProfit)
           : hitAtOrBelow(effLow, order.takeProfit);
       if (tpHit) {
-        triggeredClosed.push(closePaperOrder(order, order.takeProfit, 'TP', nowMs));
+        settleIntoSimulation(closePaperOrder(order, order.takeProfit, 'TP', nowMs));
         continue;
       }
     }

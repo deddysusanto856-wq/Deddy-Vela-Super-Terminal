@@ -16,7 +16,7 @@ import { VelaWorkspace } from '@luxalgo/vela/workspace';
 import { BinanceProvider } from '@luxalgo/vela/providers/binance';
 import { CoinbaseProvider } from '@luxalgo/vela/providers/coinbase';
 import { HyperliquidProvider } from '@luxalgo/vela/providers/hyperliquid';
-import { type IndicatorHandle, type LegendIndicatorInfo, type Vela } from '@luxalgo/vela';
+import { registerWidgetAction, type IndicatorHandle, type LegendIndicatorInfo, type Vela } from '@luxalgo/vela';
 import { AlertTriangle } from 'lucide-react';
 import { DeddyFinancialProvider } from '../vela/finProvider';
 import { type FinInstrument } from '../services/financialSources';
@@ -76,6 +76,19 @@ function extractPrimitiveInputs(
 
 export interface VelaChartPanelHandle {
   resetToDefaultView: () => void;
+  addNativeIndicator: (type: string) => void;
+  removeNativeIndicator: (type: string) => void;
+  setNativeIndicatorVisibility: (type: string, visible: boolean) => void;
+}
+
+export interface UnifiedNativeIndicatorInfo {
+  type: string;
+  title: string;
+  supported: boolean;
+  present: boolean;
+  multiInstance?: boolean;
+  instanceCount: number;
+  visible: boolean;
 }
 
 export interface VelaChartPanelProps {
@@ -106,6 +119,10 @@ export interface VelaChartPanelProps {
   ) => void;
   /** Dipanggil saat indikator dihapus dari legend Vela™. */
   onRemoveIndicator?: (instanceId: string) => void;
+  /** Pustaka native Vela diperbarui untuk modal indikator gabungan. */
+  onNativeIndicatorCatalogChange?: (items: UnifiedNativeIndicatorInfo[]) => void;
+  /** Mengarahkan tombol Indicators bawaan Vela ke satu pustaka terminal. */
+  onOpenIndicatorLibrary?: () => void;
 }
 
 function applyCandleColorsToVela(chart: Vela | null, colors?: CandleColorConfig) {
@@ -252,6 +269,15 @@ function scheduleAutoFitToVela(chart: Vela | null, timersRef: { current: number[
   timersRef.current.push(t1, t2);
 }
 
+// The SDK's native indicator picker is replaced by the terminal's combined catalog.
+let openUnifiedIndicatorLibrary: (() => void) | null = null;
+registerWidgetAction({
+  id: 'indicators',
+  target: 'topbar',
+  label: 'Indicators',
+  run: () => openUnifiedIndicatorLibrary?.(),
+});
+
 const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(function VelaChartPanel(
   {
     symbol,
@@ -268,6 +294,8 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
     onSyncIndicatorVisibility,
     onSyncIndicatorParams,
     onRemoveIndicator,
+    onNativeIndicatorCatalogChange,
+    onOpenIndicatorLibrary,
   },
   ref,
 ) {
@@ -302,6 +330,36 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
   syncParamsCbRef.current = onSyncIndicatorParams;
   const removeCbRef = useRef(onRemoveIndicator);
   removeCbRef.current = onRemoveIndicator;
+  const nativeCatalogCbRef = useRef(onNativeIndicatorCatalogChange);
+  nativeCatalogCbRef.current = onNativeIndicatorCatalogChange;
+  const openIndicatorLibraryCbRef = useRef(onOpenIndicatorLibrary);
+  openIndicatorLibraryCbRef.current = onOpenIndicatorLibrary;
+  const refreshNativeIndicatorCatalog = (chart: Vela | null) => {
+    if (!chart) {
+      nativeCatalogCbRef.current?.([]);
+      return;
+    }
+    const activeHandles = chart.indicators();
+    void chart.availableNativeIndicators().then((entries) => {
+      const nativeEntries = entries
+        .filter((entry) => !entry.type.startsWith('deddy.'))
+        .map((entry) => {
+          const matching = activeHandles.filter((handle) => handle.nativeType === entry.type);
+          return {
+            type: entry.type,
+            title: entry.title,
+            supported: entry.supported,
+            present: matching.length > 0,
+            multiInstance: entry.multiInstance,
+            instanceCount: matching.length,
+            visible: matching.length > 0 && matching.every((handle) => handle.visible),
+          };
+        });
+      nativeCatalogCbRef.current?.(nativeEntries);
+    }).catch(() => {
+      nativeCatalogCbRef.current?.([]);
+    });
+  };
   const [notice, setNotice] = useState<string | null>(null);
   const fitTimersRef = useRef<number[]>([]);
 
@@ -310,6 +368,27 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
     () => ({
       resetToDefaultView: () => {
         scheduleAutoFitToVela(chartRef.current, fitTimersRef);
+      },
+      addNativeIndicator: (type: string) => {
+        const chart = chartRef.current;
+        if (!chart) return;
+        chart.addNativeIndicator(type);
+        refreshNativeIndicatorCatalog(chart);
+      },
+      removeNativeIndicator: (type: string) => {
+        const chart = chartRef.current;
+        if (!chart) return;
+        const handle = chart.indicators().filter((item) => item.nativeType === type).at(-1);
+        handle?.remove();
+        refreshNativeIndicatorCatalog(chart);
+      },
+      setNativeIndicatorVisibility: (type: string, visible: boolean) => {
+        const chart = chartRef.current;
+        if (!chart) return;
+        chart.indicators()
+          .filter((item) => item.nativeType === type)
+          .forEach((item) => item.setVisible(visible));
+        refreshNativeIndicatorCatalog(chart);
       },
     }),
     [],
@@ -394,6 +473,7 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
     const host = hostRef.current;
     if (!host) return;
 
+    openUnifiedIndicatorLibrary = () => openIndicatorLibraryCbRef.current?.();
     registerDeddyOrdersOverlay();
     registerAllClassicIndicators();
     const unregisterSettings = registerClassicIndicatorSettings((ind: LegendIndicatorInfo) => {
@@ -500,6 +580,9 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
     let unsubVis: (() => void) | null = null;
     let unsubRemoved: (() => void) | null = null;
     let unsubInputs: (() => void) | null = null;
+    let unsubNativeAdded: (() => void) | null = null;
+    let unsubDrawingCreated: (() => void) | null = null;
+    let unsubDrawingStay: (() => void) | null = null;
 
     const syncBack = (velaSymbol: string, velaTf: string) => {
       if (suppressMarketEventRef.current) return;
@@ -553,6 +636,20 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
       .then(() => {
         if (disposed) return;
         chartRef.current = ws.chart;
+        // Every drawing tool is one-gesture: after a completed drawing the chart returns
+        // to pointer/select mode, and sticky stay-mode cannot remain enabled.
+        ws.chart.drawings.setStayMode(false);
+        refreshNativeIndicatorCatalog(ws.chart);
+        unsubDrawingCreated = ws.chart.on('drawing:created', () => {
+          ws.chart.drawings.setStayMode(false);
+          ws.chart.drawings.setTool(null);
+        });
+        unsubDrawingStay = ws.chart.on('drawing:stay', (ev) => {
+          if (ev.on) ws.chart.drawings.setStayMode(false);
+        });
+        unsubNativeAdded = ws.chart.on('indicator:added', () => {
+          refreshNativeIndicatorCatalog(ws.chart);
+        });
 
         // Sinkron balik: simbol/timeframe dipilih oleh pengguna dari dalam chart Vela → state terminal.
         unsubMarket = ws.chart.on('market:changed', (ev) => {
@@ -561,12 +658,14 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
             timeframe: string;
           };
           if (nextSymbol) syncBack(nextSymbol, nextTf);
+          refreshNativeIndicatorCatalog(ws.chart);
           refreshDeddyOrdersOverlay(ws.chart);
           scheduleAutoFitToVela(ws.chart, fitTimersRef);
         });
 
         // Sinkron balik visibilitas indikator Klasik dari legend / object tree Vela™.
         unsubVis = ws.chart.on('indicator:visibility', (ev) => {
+          refreshNativeIndicatorCatalog(ws.chart);
           const instanceId = velaIdToInstanceRef.current.get(ev.id);
           if (!instanceId) return;
           const entry = syncedClassicRef.current.get(instanceId);
@@ -577,6 +676,7 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
 
         // Sinkron balik hapus indikator Klasik dari legend Vela™.
         unsubRemoved = ws.chart.on('indicator:removed', (ev) => {
+          refreshNativeIndicatorCatalog(ws.chart);
           const instanceId = velaIdToInstanceRef.current.get(ev.id);
           if (!instanceId) return;
           velaIdToInstanceRef.current.delete(ev.id);
@@ -644,6 +744,9 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
         unsubVis?.();
         unsubRemoved?.();
         unsubInputs?.();
+        unsubNativeAdded?.();
+        unsubDrawingCreated?.();
+        unsubDrawingStay?.();
       } catch {
         /* noop */
       }
@@ -651,6 +754,8 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
       velaIdToInstanceRef.current.clear();
       chartRef.current = null;
       wsRef.current = null;
+      openUnifiedIndicatorLibrary = null;
+      nativeCatalogCbRef.current?.([]);
       try {
         ws.destroy();
       } catch {

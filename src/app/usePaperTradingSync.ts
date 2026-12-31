@@ -201,7 +201,8 @@ export function usePaperTradingSync(deps: PaperTradingSyncDeps): void {
         latestPaperLivePricesRef.current,
         nowMs,
         paperPriceUpdatedAtRef.current,
-        envelopeMap
+        envelopeMap,
+        latestPaperRef.current.balance
       );
       if (triggeredClosed.length === 0) return;
 

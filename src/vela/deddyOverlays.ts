@@ -29,7 +29,7 @@ export type DeddyOrderLineKind = 'entry' | 'tp' | 'sl' | 'liq';
 export interface DeddyOrderLine {
   /** Harga order (entry / TP / SL / likuidasi). */
   price: number;
-  /** Label pendek di garis (mis. "BUY ENTRY", "TP", "SL", "LIQ"). */
+  /** Label pendek di garis (BUY, SELL, TP, SL, atau LIQ). */
   label?: string;
   /** Warna garis dan label; default mengikuti jenis/sisi order. */
   color?: string;
@@ -38,8 +38,6 @@ export interface DeddyOrderLine {
   kind?: DeddyOrderLineKind;
   /** Gaya garis eksplisit; default likuidasi = 'dashed'. */
   lineStyle?: 'solid' | 'dashed' | 'dotted';
-  /** Teks harga terformat opsional untuk ditampilkan di label. */
-  priceText?: string;
 }
 
 let orderLines: DeddyOrderLine[] = [];
@@ -67,6 +65,13 @@ function resolveLineColor(line: DeddyOrderLine): string {
   if (line.kind === 'tp') return '#22C58B';
   if (line.kind === 'sl') return '#E5484D';
   return line.side === 'sell' ? '#E5484D' : '#22C58B';
+}
+
+function resolveOrderLabel(line: DeddyOrderLine): 'BUY' | 'SELL' | 'LIQ' | 'SL' | 'TP' {
+  if (line.kind === 'liq') return 'LIQ';
+  if (line.kind === 'sl') return 'SL';
+  if (line.kind === 'tp') return 'TP';
+  return line.side === 'sell' ? 'SELL' : 'BUY';
 }
 
 function resolveLineStyle(line: DeddyOrderLine): 'solid' | 'dashed' | 'dotted' {
@@ -130,7 +135,7 @@ export function buildDeddyOrderOverlayOutput(
     const color = resolveLineColor(line);
     const lineStyle = resolveLineStyle(line);
     const isLiq = line.kind === 'liq' || (line.label ?? '').toUpperCase().includes('LIQ');
-    const shortTitle = line.label ?? (isLiq ? 'LIQ' : `ORDER ${idx + 1}`);
+    const shortTitle = resolveOrderLabel(line);
 
     priceLines.push({
       id: stableSeriesId({
@@ -160,7 +165,7 @@ export function buildDeddyOrderOverlayOutput(
         x: labelTimeMs,
         y: line.price,
         yloc: 'price',
-        text: '',
+        text: shortTitle,
         style: 'label_left',
         color,
         size: 'tiny',

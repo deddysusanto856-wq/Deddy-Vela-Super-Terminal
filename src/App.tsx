@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { formatPrice } from './services/binanceApi';
 import { getLocalDbStatus } from './services/localPersistence';
-import { getPaperAssetKey } from './services/paperTradingEngine';
+import {
+  computeCrossMarginLiquidationPrice,
+  getPaperAssetKey,
+} from './services/paperTradingEngine';
 import { INDICATOR_CATALOG } from './indicators/calculations';
 import type { IndicatorId } from './indicators/types';
 import { type DeddyOrderLine } from './vela/deddyOverlays';
@@ -193,8 +196,7 @@ export default function App() {
           side,
           kind: 'entry',
           lineStyle: 'solid',
-          label: `${side === 'buy' ? 'BUY' : 'SELL'} ENTRY`,
-          priceText: formatPrice(o.entryPrice, pricePrecision),
+          label: side === 'buy' ? 'BUY' : 'SELL',
         });
       }
       if (o.takeProfit && o.takeProfit > 0) {
@@ -205,7 +207,6 @@ export default function App() {
           lineStyle: 'dashed',
           label: 'TP',
           color: '#22C58B',
-          priceText: formatPrice(o.takeProfit, pricePrecision),
         });
       }
       if (o.stopLoss && o.stopLoss > 0) {
@@ -216,23 +217,34 @@ export default function App() {
           lineStyle: 'dashed',
           label: 'SL',
           color: '#E5484D',
-          priceText: formatPrice(o.stopLoss, pricePrecision),
         });
       }
-      if (o.liquidationPrice && o.liquidationPrice > 0) {
+      const liquidationPrice = computeCrossMarginLiquidationPrice(
+        o,
+        openPaperOrders,
+        paperBalance,
+        paperLivePrices,
+      );
+      if (liquidationPrice && liquidationPrice > 0) {
         lines.push({
-          price: o.liquidationPrice,
+          price: liquidationPrice,
           side: 'sell',
           kind: 'liq',
           lineStyle: 'dashed',
           label: 'LIQ',
           color: '#EAB354',
-          priceText: formatPrice(o.liquidationPrice, pricePrecision),
         });
       }
     }
     return lines;
-  }, [openPaperOrders, symbol, market, finInstrument?.sourceId, pricePrecision]);
+  }, [
+    openPaperOrders,
+    paperBalance,
+    paperLivePrices,
+    symbol,
+    market,
+    finInstrument?.sourceId,
+  ]);
 
 
   useEffect(() => {

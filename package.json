@@ -17,7 +17,8 @@
     "test:api-sync": "node scripts/verify-api-sync.mjs --mode full --rounds 3 --concurrency 4",
     "test:api-stress": "node scripts/verify-api-sync.mjs --mode stress --rounds 6 --concurrency 8",
     "test:bundle-budget": "node scripts/check-bundle-budget.mjs",
-    "test:trend-strategy": "tsx scripts/test-trend-strategy.ts"
+    "test:trend-strategy": "tsx scripts/test-trend-strategy.ts",
+    "test:paper-risk": "tsx scripts/test-paper-trading-risk.ts"
   },
   "dependencies": {
     "@luxalgo/vela": "0.11.7",

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import {
   Activity,
@@ -26,7 +26,7 @@ const CandleColorModal = lazy(() => import('./CandleColorModal').then((m) => ({d
 const AuthAccountModal = lazy(() => import('./AuthAccountModal').then((m) => ({default: m.AuthAccountModal})));
 const PaperTradingModal = lazy(() => import('./PaperTradingModal').then((m) => ({default: m.PaperTradingModal})));
 const EngineInfoModal = lazy(() => import('./EngineInfoModal').then((m) => ({default: m.EngineInfoModal})));
-import type { VelaChartPanelHandle } from './VelaChartPanel';
+import type { UnifiedNativeIndicatorInfo, VelaChartPanelHandle } from './VelaChartPanel';
 import { ErrorBoundary } from './ErrorBoundary';
 import { formatCompactVolume, formatPrice } from '../services/binanceApi';
 import { validateCandleColorsInput } from '../validation/index';
@@ -204,6 +204,7 @@ export interface AppScreenProps {
 }
 
 export function AppScreen(props: AppScreenProps) {
+  const [nativeIndicators, setNativeIndicators] = useState<UnifiedNativeIndicatorInfo[]>([]);
   const {
     appRootRef,
     activeScreen,
@@ -659,6 +660,8 @@ export function AppScreen(props: AppScreenProps) {
                   onMarketChange={handleVelaMarketChange}
                   onRequestGlobalSearch={(q) => openAssetSearch('chart', 'global', q ?? '')}
                   onOpenIndicatorSettings={handleOpenVelaIndicatorSettings}
+                  onOpenIndicatorLibrary={() => setIsIndicatorsOpen(true)}
+                  onNativeIndicatorCatalogChange={setNativeIndicators}
                   onSyncIndicatorVisibility={handleSyncVelaIndicatorVisibility}
                   onSyncIndicatorParams={handleUpdateIndicatorParams}
                   onRemoveIndicator={handleRemoveIndicator}
@@ -777,6 +780,11 @@ export function AppScreen(props: AppScreenProps) {
           onUpdateParams={handleUpdateIndicatorParams}
           onFlushSave={flushIndicatorSyncNow}
           initialEditId={editingIndicatorId}
+          nativeIndicators={nativeIndicators}
+          onAddNativeIndicator={(type) => chartHandleRef.current?.addNativeIndicator(type)}
+          onRemoveNativeIndicator={(type) => chartHandleRef.current?.removeNativeIndicator(type)}
+          onToggleNativeIndicatorVisibility={(type, visible) =>
+            chartHandleRef.current?.setNativeIndicatorVisibility(type, visible)}
         />
 </Suspense>
       )}

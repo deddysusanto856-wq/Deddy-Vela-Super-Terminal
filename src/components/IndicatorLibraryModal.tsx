@@ -16,6 +16,7 @@ import {
 import { INDICATOR_CATALOG } from '../indicators/calculations';
 import { PanelLoadVeil, useEscapeToClose, usePanelBoot } from './PanelLoadVeil';
 import type { IndicatorDefinition, IndicatorInstance } from '../indicators/types';
+import type { UnifiedNativeIndicatorInfo } from './VelaChartPanel';
 import {
   validateAddIndicatorAction,
   validateIndicatorParamPatch,
@@ -44,6 +45,10 @@ interface IndicatorLibraryModalProps {
   ) => void;
   onFlushSave?: () => void;
   initialEditId?: string | null;
+  nativeIndicators?: UnifiedNativeIndicatorInfo[];
+  onAddNativeIndicator?: (type: string) => void;
+  onRemoveNativeIndicator?: (type: string) => void;
+  onToggleNativeIndicatorVisibility?: (type: string, visible: boolean) => void;
 }
 
 function getStepDecimals(step: number): number {
@@ -390,6 +395,10 @@ export const IndicatorLibraryModal: React.FC<IndicatorLibraryModalProps> = ({
   onUpdateParams,
   onFlushSave,
   initialEditId = null,
+  nativeIndicators = [],
+  onAddNativeIndicator,
+  onRemoveNativeIndicator,
+  onToggleNativeIndicatorVisibility,
 }) => {
   const [search, setSearch] = useState('');
   const [searchErr, setSearchErr] = useState<string | null>(null);
@@ -461,6 +470,15 @@ export const IndicatorLibraryModal: React.FC<IndicatorLibraryModalProps> = ({
   );
   const editingIndicatorName = editingInstance ? getCanonicalIndicatorName(editingInstance) : '';
 
+  const filteredNativeCatalog = useMemo(() => {
+    const qRes = validateSearchQuery(search);
+    if (!qRes.ok) return [];
+    const q = qRes.value.trim().toLowerCase();
+    return nativeIndicators
+      .filter((item) => !q || item.title.toLowerCase().includes(q) || item.type.toLowerCase().includes(q))
+      .sort((a, b) => a.title.localeCompare(b.title));
+  }, [search, nativeIndicators]);
+
   if (!isOpen) return null;
 
   const panelBooting = usePanelBoot(460);
@@ -488,7 +506,7 @@ export const IndicatorLibraryModal: React.FC<IndicatorLibraryModalProps> = ({
           <div>
             <h2 className="text-lg font-semibold text-[#F2F0EB]">Chart Indicators &amp; Settings</h2>
             <p className="text-xs sm:text-sm text-stone-400">
-              Kelola indikator overlay &amp; oscillator panel secara independen dengan penyimpanan otomatis.
+              Satu katalog untuk indikator Deddy dan native Vela. Cari, tambah, sembunyikan, atau hapus indikator dari sini.
             </p>
           </div>
           <button
@@ -598,14 +616,94 @@ export const IndicatorLibraryModal: React.FC<IndicatorLibraryModalProps> = ({
                   </div>
                 );
               })}
+              {filteredNativeCatalog.length > 0 && (
+                <section className="border-t border-white/[0.08]">
+                  <div className="sticky top-0 z-[1] px-4 py-3 bg-[#101014] border-b border-white/[0.06] flex items-center justify-between gap-3">
+                    <span className="text-[11px] font-semibold tracking-[0.14em] uppercase text-sky-300">
+                      Vela Native Indicators
+                    </span>
+                    <span className="text-[11px] text-stone-500">
+                      {filteredNativeCatalog.length} available
+                    </span>
+                  </div>
+                  {filteredNativeCatalog.map((item) => (
+                    <div
+                      key={item.type}
+                      className="px-4 py-3.5 flex items-start justify-between gap-3 border-b border-white/[0.04] hover:bg-white/[0.025] transition-colors"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="font-semibold text-sm text-[#F2F0EB]">{item.title}</div>
+                        <div className="mt-1 text-[11px] text-stone-500 break-all">{item.type}</div>
+                        <div className="mt-1.5 flex items-center gap-2 text-[11px] text-stone-500">
+                          <span>Native Vela</span>
+                          {item.instanceCount > 0 && (
+                            <>
+                              <span aria-hidden="true">•</span>
+                              <span className="text-emerald-400">{item.instanceCount} active</span>
+                            </>
+                          )}
+                          {!item.supported && (
+                            <>
+                              <span aria-hidden="true">•</span>
+                              <span className="text-amber-400">Not supported by current market</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      <div className="shrink-0 flex items-center gap-1.5">
+                        {item.instanceCount > 0 && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onToggleNativeIndicatorVisibility?.(item.type, !item.visible);
+                                markSavedFeedback();
+                              }}
+                              title={item.visible ? 'Hide native indicator' : 'Show native indicator'}
+                              aria-label={(item.visible ? 'Hide ' : 'Show ') + item.title}
+                              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-300 hover:bg-white/[0.08] transition-colors"
+                            >
+                              {item.visible ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5 text-stone-600" />}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onRemoveNativeIndicator?.(item.type);
+                                markSavedFeedback();
+                              }}
+                              title="Remove one instance"
+                              aria-label={'Remove ' + item.title}
+                              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-400 hover:text-red-300 hover:bg-red-500/10 transition-colors"
+                            >
+                              <Trash2 className="w-5 h-5" />
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          disabled={!item.supported || (item.present && !item.multiInstance)}
+                          onClick={() => {
+                            onAddNativeIndicator?.(item.type);
+                            markSavedFeedback();
+                          }}
+                          className="min-h-[44px] px-3.5 rounded-xl text-xs font-semibold bg-white/[0.08] text-[#F2F0EB] hover:bg-sky-500/20 hover:text-sky-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+                        >
+                          {item.present && !item.multiInstance ? 'Added' : 'Add'}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </section>
+              )}
             </div>
           </div>
 
           {/* Right: Active Indicators & Large Parameter Settings */}
+
           <div className="md:col-span-7 flex flex-col min-h-0 bg-[#0F0F12]">
             <div className="px-4 sm:px-5 py-3.5 border-b border-white/[0.06] flex items-center justify-between gap-3 shrink-0">
               <span className="text-base font-semibold text-stone-200">
-                Active Indicators ({activeIndicators.length})
+                Active Deddy Indicators ({activeIndicators.length})
               </span>
               {editingInstance && (
                 <button
