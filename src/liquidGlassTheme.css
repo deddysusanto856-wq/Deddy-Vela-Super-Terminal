@@ -607,3 +607,122 @@ body ::-webkit-scrollbar-thumb:hover {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* ==========================================================================
+ * Global portal coverage — auth gate, PWA installer and detached modals.
+ * These surfaces can render outside .pm-app-shell, so they use the same glass
+ * controls and typography instead of retaining a dark fallback theme.
+ * ========================================================================== */
+
+body :where(button, [role="button"], [role="tab"]) {
+  min-height: 36px;
+  color: var(--pm-text) !important;
+  border: 1px solid var(--pm-border) !important;
+  background: var(--deddy-glass-gradient-soft) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.94), 0 7px 18px rgba(68,92,143,0.08);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(18px) saturate(155%);
+  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+body :where(button, [role="button"], [role="tab"]):hover:not(:disabled) {
+  border-color: rgba(100, 128, 220, 0.38) !important;
+  background: var(--deddy-glass-gradient-active) !important;
+  box-shadow: var(--deddy-glass-shadow-hover);
+}
+
+body :where(button, [role="button"], [role="tab"]):disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+body :where(input, select, textarea) {
+  min-width: 0;
+  color: var(--pm-text) !important;
+  border: 1px solid var(--pm-border) !important;
+  background: linear-gradient(135deg, rgba(255,255,255,0.94), rgba(236,244,255,0.84)) !important;
+  box-shadow: inset 0 1px 2px rgba(83,112,163,0.05), 0 4px 12px rgba(67,92,140,0.05);
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  backdrop-filter: blur(14px) saturate(145%);
+}
+
+body :where(input, select, textarea)::placeholder {
+  color: #7B8CA6 !important;
+  opacity: 1;
+}
+
+body :where(input, select, textarea):focus {
+  outline: none;
+  border-color: rgba(100,128,220,0.6) !important;
+  box-shadow: 0 0 0 3px rgba(112,145,232,0.15), inset 0 1px 2px rgba(83,112,163,0.04);
+}
+
+body :where(button, [role="button"], [role="tab"], a, input, select, textarea):focus-visible {
+  outline: 2px solid rgba(99,132,225,0.72);
+  outline-offset: 2px;
+}
+
+body :where(
+  [class*="text-[#F2F0EB"],
+  [class*="text-[#F2F0EB]/"],
+  [class*="text-[#FFFFFF"],
+  [class*="text-[#F8FAFC"]
+) {
+  color: var(--pm-text) !important;
+}
+
+body :where(
+  [class*="text-[#EAB354"],
+  [class*="text-[#F5C970"],
+  [class*="text-[#D99B38"],
+  [class*="text-[#E7C17D"],
+  [class*="text-[#C8882A"]
+) {
+  color: var(--pm-gold-strong) !important;
+}
+
+body :where(
+  [class*="text-[#A8A49B"],
+  [class*="text-[#A8A29E"],
+  [class*="text-[#C9C4BA"],
+  [class*="text-[#78716C"],
+  [class*="text-[#B8B2A8"]
+) {
+  color: var(--pm-muted) !important;
+}
+
+body :where(
+  [class*="border-white"],
+  [class*="border-[#D99B38"],
+  [class*="border-[#EAB354"]
+) {
+  border-color: var(--pm-border) !important;
+}
+
+body :where(
+  .pm-pwa-banner,
+  .pm-pwa-chip,
+  .pm-pwa-banner-icon,
+  .pm-pwa-chip-wrap
+) {
+  color: var(--pm-text) !important;
+  border-color: var(--pm-border) !important;
+  background: var(--deddy-glass-gradient) !important;
+  box-shadow: var(--deddy-glass-shadow);
+  -webkit-backdrop-filter: var(--pm-glass-blur);
+  backdrop-filter: var(--pm-glass-blur);
+}
+
+body :where(.pm-pwa-btn-install, [data-primary-action="true"]) {
+  color: #FFFFFF !important;
+  border-color: rgba(102,127,216,0.38) !important;
+  background: linear-gradient(130deg, #7296EA 0%, #8190E9 52%, #9D8DE8 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.44), 0 9px 22px rgba(100,122,213,0.25);
+}
+
+body :where(.pm-pwa-btn-ghost) {
+  color: var(--pm-text) !important;
+  border-color: var(--pm-border) !important;
+  background: var(--deddy-glass-gradient-soft) !important;
+}
