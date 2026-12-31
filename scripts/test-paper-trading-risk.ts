@@ -5,6 +5,7 @@ import {
   createPaperOrder,
   evaluateAutoTriggers,
   getPaperAssetKey,
+  getPaperMaintenanceMarginRate,
 } from '../src/services/paperTradingEngine';
 
 const makeOrder = (
@@ -29,23 +30,27 @@ const closeEnough = (actual: number | null, expected: number, label: string) => 
   assert.ok(Math.abs(actual - expected) < 1e-8, label + ': expected ' + expected + ', got ' + actual);
 };
 
-// A single cross-margin position retains the prior 90%-of-initial-margin
-// reserve policy for both sides.
+// Maintenance is calculated once from leverage and shared account policy.
 {
+  assert.equal(getPaperMaintenanceMarginRate(10), 0.01);
+  assert.equal(getPaperMaintenanceMarginRate(1), 0.1);
+  assert.equal(getPaperMaintenanceMarginRate(0), null);
+
   const long = makeOrder('long-single', 'LONG');
   const short = makeOrder('short-single', 'SHORT');
+  const rate = getPaperMaintenanceMarginRate(long.leverage)!;
   closeEnough(
     computeCrossMarginLiquidationPrice(long, [long], long.marginUsd, {}),
-    long.entryPrice * (1 - 0.9 / long.leverage),
-    'single LONG parity',
+    long.entryPrice * (1 - 1 / long.leverage) / (1 - rate),
+    'single LONG cross-margin threshold',
   );
   closeEnough(
     computeCrossMarginLiquidationPrice(short, [short], short.marginUsd, {}),
-    short.entryPrice * (1 + 0.9 / short.leverage),
-    'single SHORT parity',
+    short.entryPrice * (1 + 1 / short.leverage) / (1 + rate),
+    'single SHORT cross-margin threshold',
   );
-  assert.equal(long.liquidationPrice, null, 'new LONG orders must not store isolated thresholds');
-  assert.equal(short.liquidationPrice, null, 'new SHORT orders must not store isolated thresholds');
+  assert.equal(long.liquidationPrice, null, 'new LONG orders must not store per-position thresholds');
+  assert.equal(short.liquidationPrice, null, 'new SHORT orders must not store per-position thresholds');
 }
 
 // Legacy isolated liquidation levels must never trigger without shared wallet context.
@@ -56,15 +61,27 @@ const closeEnough = (actual: number | null, expected: number, label: string) => 
   };
   const key = getPaperAssetKey(legacy.symbol, legacy.market, legacy.sourceId);
   const result = evaluateAutoTriggers([legacy], { [key]: 90 }, 2_000);
-  assert.equal(result.triggeredClosed.length, 0, 'missing account balance must not use isolated liquidation');
+  assert.equal(result.triggeredClosed.length, 0, 'missing account balance must not use per-position liquidation');
   assert.equal(result.remainingOpen.length, 1);
+
+  const withSharedEquity = evaluateAutoTriggers(
+    [legacy],
+    { [key]: 90 },
+    2_000,
+    undefined,
+    undefined,
+    1_000,
+  );
+  assert.equal(withSharedEquity.triggeredClosed.length, 0, 'legacy stored thresholds must be ignored when cross equity is healthy');
+  assert.equal(withSharedEquity.remainingOpen.length, 1);
 }
 
-// Positions on the same asset share one hypothetical price in the equation;
-// two equal LONGs retain the same liquidation level as one equal-size position.
+// Positions sharing an asset are netted against one hypothetical price.
 {
   const first = makeOrder('same-asset-1', 'LONG');
   const second = makeOrder('same-asset-2', 'LONG');
+  const rate = getPaperMaintenanceMarginRate(first.leverage)!;
+  const expected = first.entryPrice * (1 - 1 / first.leverage) / (1 - rate);
   closeEnough(
     computeCrossMarginLiquidationPrice(
       first,
@@ -72,8 +89,18 @@ const closeEnough = (actual: number | null, expected: number, label: string) => 
       first.marginUsd + second.marginUsd,
       {},
     ),
-    first.entryPrice * (1 - 0.9 / first.leverage),
+    expected,
     'same-asset aggregate',
+  );
+  closeEnough(
+    computeCrossMarginLiquidationPrice(
+      first,
+      [first, second, second],
+      first.marginUsd + second.marginUsd,
+      {},
+    ),
+    expected,
+    'duplicate order IDs must not double-count margin exposure',
   );
 }
 
@@ -90,9 +117,19 @@ const closeEnough = (actual: number | null, expected: number, label: string) => 
   const profitable = computeCrossMarginLiquidationPrice(target, [target, other], cashBalance, {
     [ethKey]: 110,
   });
+  const losing = computeCrossMarginLiquidationPrice(target, [target, other], cashBalance, {
+    [ethKey]: 90,
+  });
   assert.notEqual(neutral, null);
   assert.notEqual(profitable, null);
+  assert.notEqual(losing, null);
   assert.ok(profitable! < neutral!, 'profit on another asset should lower a LONG liquidation price');
+  assert.ok(losing! > neutral!, 'loss on another asset should raise a LONG liquidation price');
+  assert.equal(
+    computeCrossMarginLiquidationPrice(target, [target, other], cashBalance, {}),
+    null,
+    'missing mark data on another open asset must fail closed',
+  );
 }
 
 // A perfectly hedged same-asset portfolio has no directional PnL delta;
@@ -142,4 +179,4 @@ const closeEnough = (actual: number | null, expected: number, label: string) => 
   assert.equal(result.remainingOpen[0].orderId, second.orderId);
 }
 
-console.log('PASS: side parity, cross-asset offsets, same-asset netting, hedge direction, and sequential liquidation');
+console.log('PASS: cross-margin reserve, shared equity offsets, mark validation, asset netting, hedge direction, and sequential settlement');
