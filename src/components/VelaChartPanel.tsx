@@ -16,7 +16,7 @@ import { VelaWorkspace } from '@luxalgo/vela/workspace';
 import { BinanceProvider } from '@luxalgo/vela/providers/binance';
 import { CoinbaseProvider } from '@luxalgo/vela/providers/coinbase';
 import { HyperliquidProvider } from '@luxalgo/vela/providers/hyperliquid';
-import { registerWidgetAction, type IndicatorHandle, type LegendIndicatorInfo, type Vela } from '@luxalgo/vela';
+import { type IndicatorHandle, type LegendIndicatorInfo, type Vela } from '@luxalgo/vela';
 import { AlertTriangle } from 'lucide-react';
 import { DeddyFinancialProvider } from '../vela/finProvider';
 import { type FinInstrument } from '../services/financialSources';
@@ -123,8 +123,6 @@ export interface VelaChartPanelProps {
   onRemoveIndicator?: (instanceId: string) => void;
   /** Pustaka native Vela diperbarui untuk modal indikator gabungan. */
   onNativeIndicatorCatalogChange?: (items: UnifiedNativeIndicatorInfo[]) => void;
-  /** Mengarahkan tombol Indicators bawaan Vela ke satu pustaka terminal. */
-  onOpenIndicatorLibrary?: () => void;
 }
 
 function applyCandleColorsToVela(chart: Vela | null, colors?: CandleColorConfig) {
@@ -271,15 +269,6 @@ function scheduleAutoFitToVela(chart: Vela | null, timersRef: { current: number[
   timersRef.current.push(t1, t2);
 }
 
-// The SDK's native indicator picker is replaced by the terminal's combined catalog.
-let openUnifiedIndicatorLibrary: (() => void) | null = null;
-registerWidgetAction({
-  id: 'indicators',
-  target: 'topbar',
-  label: 'Indicators',
-  run: () => openUnifiedIndicatorLibrary?.(),
-});
-
 const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(function VelaChartPanel(
   {
     symbol,
@@ -297,7 +286,7 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
     onSyncIndicatorParams,
     onRemoveIndicator,
     onNativeIndicatorCatalogChange,
-    onOpenIndicatorLibrary,
+
   },
   ref,
 ) {
@@ -334,8 +323,7 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
   removeCbRef.current = onRemoveIndicator;
   const nativeCatalogCbRef = useRef(onNativeIndicatorCatalogChange);
   nativeCatalogCbRef.current = onNativeIndicatorCatalogChange;
-  const openIndicatorLibraryCbRef = useRef(onOpenIndicatorLibrary);
-  openIndicatorLibraryCbRef.current = onOpenIndicatorLibrary;
+
   const refreshNativeIndicatorCatalog = (chart: Vela | null) => {
     if (!chart) {
       nativeCatalogCbRef.current?.([]);
@@ -475,7 +463,6 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
     const host = hostRef.current;
     if (!host) return;
 
-    openUnifiedIndicatorLibrary = () => openIndicatorLibraryCbRef.current?.();
     registerDeddyOrdersOverlay();
     registerAllClassicIndicators();
     const unregisterSettings = registerClassicIndicatorSettings((ind: LegendIndicatorInfo) => {
@@ -801,7 +788,7 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
       velaIdToInstanceRef.current.clear();
       chartRef.current = null;
       wsRef.current = null;
-      openUnifiedIndicatorLibrary = null;
+
       nativeCatalogCbRef.current?.([]);
       try {
         ws.destroy();
