@@ -27,7 +27,7 @@ applyPerfTier();
  *   1. Muat ulang sekali ketika SW baru mengambil alih halaman (controllerchange)
  *      — hanya bila halaman memang sudah terkontrol (bukan install pertama).
  *   2. Periksa SW baru setiap kali aplikasi kembali ke foreground dan setiap
- *      15 menit selama sesi terbuka, agar instalan yang jarang ditutup tetap
+ *      5 menit selama sesi terbuka, agar instalan yang jarang ditutup tetap
  *      mengikuti deploy terakhir.
  */
 function setupServiceWorkerRuntime(): void {
