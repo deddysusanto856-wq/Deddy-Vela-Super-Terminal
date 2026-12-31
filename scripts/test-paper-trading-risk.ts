@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import {
   computeCrossMarginLiquidationLevel,
   computeCrossMarginLiquidationPrice,
-  computeLiquidationPrice,
   createPaperOrder,
   evaluateAutoTriggers,
   getPaperAssetKey,
@@ -37,14 +36,28 @@ const closeEnough = (actual: number | null, expected: number, label: string) => 
   const short = makeOrder('short-single', 'SHORT');
   closeEnough(
     computeCrossMarginLiquidationPrice(long, [long], long.marginUsd, {}),
-    computeLiquidationPrice('LONG', long.entryPrice, long.leverage)!,
+    long.entryPrice * (1 - 0.9 / long.leverage),
     'single LONG parity',
   );
   closeEnough(
     computeCrossMarginLiquidationPrice(short, [short], short.marginUsd, {}),
-    computeLiquidationPrice('SHORT', short.entryPrice, short.leverage)!,
+    short.entryPrice * (1 + 0.9 / short.leverage),
     'single SHORT parity',
   );
+  assert.equal(long.liquidationPrice, null, 'new LONG orders must not store isolated thresholds');
+  assert.equal(short.liquidationPrice, null, 'new SHORT orders must not store isolated thresholds');
+}
+
+// Legacy isolated liquidation levels must never trigger without shared wallet context.
+{
+  const legacy = {
+    ...makeOrder('legacy-isolated', 'LONG'),
+    liquidationPrice: 91,
+  };
+  const key = getPaperAssetKey(legacy.symbol, legacy.market, legacy.sourceId);
+  const result = evaluateAutoTriggers([legacy], { [key]: 90 }, 2_000);
+  assert.equal(result.triggeredClosed.length, 0, 'missing account balance must not use isolated liquidation');
+  assert.equal(result.remainingOpen.length, 1);
 }
 
 // Positions on the same asset share one hypothetical price in the equation;
@@ -59,7 +72,7 @@ const closeEnough = (actual: number | null, expected: number, label: string) => 
       first.marginUsd + second.marginUsd,
       {},
     ),
-    computeLiquidationPrice('LONG', first.entryPrice, first.leverage)!,
+    first.entryPrice * (1 - 0.9 / first.leverage),
     'same-asset aggregate',
   );
 }

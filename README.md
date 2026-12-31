@@ -1,46 +1,86 @@
-# Deddy Vela Super Terminal
+<div align="center">
+  <img src="./public/icon.svg" alt="Deddy Vela Super Terminal" width="76" />
+  <h1>Deddy Vela Super Terminal</h1>
+  <p><strong>Multi-asset charting · Technical analysis · Paper trading</strong></p>
+</div>
 
-Versi: 2.25.3
+Versi: 2.25.3  
 Domain produksi aktif: https://deddy-vela-super-terminal-iota.vercel.app
-Sumber proyek resmi: branch main pada repositori ini.
 
-Terminal terpadu untuk chart multi-aset, indikator, pemantauan pasar, dan pengelolaan simulasi trading. Antarmuka menggunakan desain bawaan **Warm Obsidian & Champagne Amber** dengan permukaan gelap matte dan aksen emas.
+<div align="center">
+  <p><a href="https://deddy-vela-super-terminal-iota.vercel.app"><strong>Open production terminal ↗</strong></a></p>
+  <p>
+    <a href="https://github.com/deddysusanto856-wq/Deddy-Vela-Super-Terminal/actions/workflows/ci.yml">
+      <img src="https://github.com/deddysusanto856-wq/Deddy-Vela-Super-Terminal/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" />
+    </a>
+    <img src="https://img.shields.io/badge/version-2.25.3-c9a86a?style=flat-square" alt="Version 2.25.3" />
+    <img src="https://img.shields.io/badge/Node.js-24%2B-477a61?style=flat-square" alt="Node.js 24 or newer" />
+  </p>
+</div>
 
-## Fitur utama
+---
 
-- Chart dan workspace multi-aset.
-- Indikator teknikal dan alat visual.
-- Simulasi trading, pengelolaan order, serta riwayat aktivitas.
-- Pencarian aset, watchlist, dan pemantauan data pasar.
-- Pengaturan akun dan penyimpanan workspace.
-- Dukungan aplikasi web yang dapat dipasang (PWA).
-- Tata letak adaptif untuk desktop, tablet, dan ponsel.
+## Overview
 
-## Sumber perubahan dan validasi
+A focused trading workspace for market exploration, technical analysis, and simulated position management. A dark, low-glare interface and responsive layout keep the essential tools accessible across desktop, tablet, and mobile.
 
-- GitHub adalah sumber utama untuk kode, aset, konfigurasi, dan dokumentasi proyek.
-- Branch main menjadi acuan versi yang digunakan.
-- Vercel digunakan untuk build, preview, deployment, dan verifikasi dari commit GitHub.
-- `site.config.json` adalah satu-satunya sumber domain produksi.
-- Canonical URL, Open Graph, dan default tes API dihasilkan atau dibaca dari konfigurasi yang sama.
-- Domain preview atau alamat lokal hanya boleh dipakai melalui override khusus pengujian; tidak mengganti domain canonical produksi.
+| Workspace | Capabilities |
+| --- | --- |
+| **Assets** | Multi-asset discovery, search, and watchlists |
+| **Chart** | Live charts, technical indicators, and drawing tools |
+| **Trade** | Open-position management, order targets, and risk monitoring |
+| **History** | Closed-position records and performance statistics |
+| **Account** | Local account controls and workspace preferences |
 
-Data akun dan aktivitas runtime pengguna tetap mengikuti mekanisme penyimpanan aplikasi dan tidak disimpan sebagai berkas repositori.
+## Chart levels
 
-## Menjalankan proyek
+Active positions are shown directly on the chart with a short label and a horizontal price line.
+
+| Label | Meaning | Line |
+| --- | --- | --- |
+| **BUY / SELL** | Entry side | Solid |
+| **TP** | Take profit | Dashed green |
+| **SL** | Stop loss | Dashed red |
+| **LIQ** | Liquidation threshold | Dashed amber |
+
+Liquidation is calculated from shared account equity and the open portfolio (**cross-margin**). The chart overlay stays limited to these short labels and price lines.
+
+## Run locally
 
 ```bash
-npm install
+npm ci
 npm run dev
+```
+
+## Quality checks
+
+```bash
+npm run test:paper-risk
+npm run test:order-overlays
 npm run lint
-npm run test:site-domain
 npm run build
 ```
 
-## Pembaruan terakhir
+<details>
+  <summary><strong>Additional market-data checks</strong></summary>
 
-- Desain antarmuka dikembalikan ke tema bawaan Warm Obsidian & Champagne Amber.
-- Metadata web dan warna PWA diselaraskan dengan tema gelap.
-- Domain produksi dipusatkan dalam `site.config.json` dan diperiksa otomatis terhadap seluruh file repo.
-- URL canonical dan Open Graph diinjeksi saat build dari konfigurasi domain yang sama.
-- Layar pemuatan awal diselaraskan dengan tema gelap bawaan.
+  ```bash
+  npm run test:binance-proxy
+  npm run test:site-domain
+  npm run test:api-sync
+  npm run test:api-stress
+  ```
+
+</details>
+
+## Release
+
+The `main` branch contains the current source. Changes are validated by the repository quality workflow, then the connected Vercel project builds and publishes the matching commit.
+
+## Project
+
+- **Production:** [deddy-vela-super-terminal-iota.vercel.app](https://deddy-vela-super-terminal-iota.vercel.app)
+- **Source:** [Deddy-Vela-Super-Terminal](https://github.com/deddysusanto856-wq/Deddy-Vela-Super-Terminal)
+- **Default branch:** `main`
+
+User account data and live workspace state are handled by the application and are not stored in this repository.

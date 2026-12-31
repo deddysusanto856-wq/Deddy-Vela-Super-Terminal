@@ -41,22 +41,6 @@ export function computeMaxPositionsByMargin(
   return Math.max(0, Math.floor((availableBalance + 1e-6) / marginPerPosition));
 }
 
-export function computeLiquidationPrice(
-  side: PaperOrderSide,
-  entryPrice: number,
-  leverage: number,
-): number | null {
-  if (!Number.isFinite(entryPrice) || entryPrice <= 0 || leverage <= 1) {
-    return null;
-  }
-  const maintenanceMarginBuffer = 0.9;
-  if (side === 'LONG') {
-    const liq = entryPrice * (1 - maintenanceMarginBuffer / leverage);
-    return liq > 0 ? liq : null;
-  }
-  return entryPrice * (1 + maintenanceMarginBuffer / leverage);
-}
-
 export function computeOrderPnl(
   side: PaperOrderSide,
   entryPrice: number,
@@ -290,7 +274,6 @@ export function createPaperOrder(params: {
   const quantity = lots; // 1 lot = 1 unit of asset, equal to asset price at that time
   const notional = quantity * entryPrice;
   const marginUsd = leverage > 0 ? notional / leverage : notional;
-  const liquidationPrice = computeLiquidationPrice(params.side, entryPrice, leverage);
   const orderId =
     params.orderId ?? `pt_${nowMs}_${Math.random().toString(36).slice(2, 8)}`;
   const cleanSource = params.sourceId?.trim().toLowerCase();
@@ -313,7 +296,9 @@ export function createPaperOrder(params: {
       typeof params.stopLoss === 'number' && Number.isFinite(params.stopLoss) && params.stopLoss > 0
         ? params.stopLoss
         : null,
-    liquidationPrice,
+    // Open-position liquidation levels are derived dynamically from shared account equity.
+    // This legacy-compatible field is populated only after an actual LIQ settlement.
+    liquidationPrice: null,
     realizedPnlUsd: 0,
     roePct: 0,
     closeReason: 'OPEN',
@@ -596,7 +581,9 @@ export function evaluateAutoTriggers(
     }
 
     // 1. Cross-margin liquidation has priority over user SL/TP.
-    const dynamicLiquidationLevel =
+    // Liquidation is portfolio-scoped. Without the shared wallet balance,
+    // do not substitute a legacy per-position isolated liquidation threshold.
+    const liquidationLevel =
       simulatedBalance !== null
         ? computeCrossMarginLiquidationLevel(
             order,
@@ -605,15 +592,6 @@ export function evaluateAutoTriggers(
             priceByAssetKey,
           )
         : null;
-    const liquidationLevel =
-      simulatedBalance !== null
-        ? dynamicLiquidationLevel
-        : order.liquidationPrice !== null
-          ? {
-              price: order.liquidationPrice,
-              direction: order.side === 'LONG' ? 'below' as const : 'above' as const,
-            }
-          : null;
     if (liquidationLevel && liquidationLevel.price > 0) {
       const liqHit =
         liquidationLevel.direction === 'below'

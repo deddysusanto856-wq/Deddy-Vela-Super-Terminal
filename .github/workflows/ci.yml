@@ -33,6 +33,8 @@ jobs:
         run: npm run test:trend-strategy
       - name: Test cross-margin and liquidation risk
         run: npm run test:paper-risk
+      - name: Test chart order labels and lines
+        run: npm run test:order-overlays
       - name: Test Binance proxy allowlist and validation
         run: npm run test:binance-proxy
       - name: Dependency vulnerability audit

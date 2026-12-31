@@ -27,7 +27,8 @@ import {
   aggregateOpenOrders,
   buildDailyPnlCalendarMonth,
   computeDailyProfitLossCounts,
-  computeLiquidationPrice,
+  computeCrossMarginLiquidationPrice,
+  createPaperOrder,
   computeMaxPositionsByMargin,
   computeOrderPnl,
   computeOrdersProjectedPnl,
@@ -427,6 +428,25 @@ export const PaperTradingModal: React.FC<PaperTradingModalProps> = ({
 
   const availableBalance = Math.max(0, balance - lockedMargin);
 
+  const crossMarginMarkPrices = useMemo(() => {
+    const activeKey = getPaperAssetKey(symbol, market, sourceId);
+    if (!Number.isFinite(currentPrice) || currentPrice <= 0) return livePrices;
+    return { ...livePrices, [activeKey]: currentPrice };
+  }, [livePrices, symbol, market, sourceId, currentPrice]);
+
+  const liquidationByAssetKey = useMemo(() => {
+    const levels = new Map<string, number | null>();
+    for (const order of openOrders) {
+      const assetKey = getPaperAssetKey(order.symbol, order.market, order.sourceId);
+      if (levels.has(assetKey)) continue;
+      levels.set(
+        assetKey,
+        computeCrossMarginLiquidationPrice(order, openOrders, balance, crossMarginMarkPrices),
+      );
+    }
+    return levels;
+  }, [openOrders, balance, crossMarginMarkPrices]);
+
   const totalUnrealizedPnl = useMemo(() => {
     const activeKey = getPaperAssetKey(symbol, market, sourceId);
     return openOrders.reduce((sum, o) => {
@@ -635,8 +655,29 @@ export const PaperTradingModal: React.FC<PaperTradingModalProps> = ({
   const notionalUsd = notionalPerPosUsd * cleanPositionCount;
   const estMargin = marginPerPosUsd * cleanPositionCount;
   const estQty = totalLots; // 1 lot = 1 unit of asset, equal to asset price at that time
-  const estLiq =
-    activeMarkPrice > 0 ? computeLiquidationPrice(side, activeMarkPrice, cleanLeverage) : null;
+  const draftOrder =
+    activeMarkPrice > 0
+      ? createPaperOrder({
+          symbol,
+          market,
+          side,
+          lots: totalLots,
+          leverage: cleanLeverage,
+          entryPrice: activeMarkPrice,
+          sourceId,
+          finNative,
+          orderId: '__cross_margin_preview__',
+        })
+      : null;
+  const activeAssetKey = getPaperAssetKey(symbol, market, sourceId);
+  const estLiq = draftOrder
+    ? computeCrossMarginLiquidationPrice(
+        draftOrder,
+        [...openOrders, draftOrder],
+        balance,
+        { ...crossMarginMarkPrices, [activeAssetKey]: activeMarkPrice },
+      )
+    : null;
 
   const parsedTp = parseFloat(tpDraft.replace(',', '.'));
   const parsedSl = parseFloat(slDraft.replace(',', '.'));
@@ -2110,6 +2151,7 @@ export const PaperTradingModal: React.FC<PaperTradingModalProps> = ({
                         const mark = isCurrentAsset
                           ? currentPrice
                           : livePrices[assetKey] ?? order.entryPrice;
+                        const liquidationPrice = liquidationByAssetKey.get(assetKey) ?? null;
                         const { pnlUsd, roePct } = computeUnrealizedPnl(order, mark);
                         const isPositive = pnlUsd >= 0;
                         const isEditingThis = editingOrderId === order.orderId;
@@ -2281,8 +2323,8 @@ export const PaperTradingModal: React.FC<PaperTradingModalProps> = ({
                               <div>
                                 <div className="text-stone-500">Likuidasi</div>
                                 <div className="font-mono text-stone-300 tabular-nums mt-0.5">
-                                  {order.liquidationPrice !== null
-                                    ? formatPrice(order.liquidationPrice, prec)
+                                  {liquidationPrice !== null
+                                    ? formatPrice(liquidationPrice, prec)
                                     : '-'}
                                 </div>
                               </div>
