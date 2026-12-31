@@ -5,6 +5,7 @@ import { SplashGlobe3D } from './SplashGlobe3D';
 import { WebPortal } from './WebPortal';
 import { StandaloneGate } from './StandaloneGate';
 import { setTerminalEntryIntent } from '../app/entryIntent';
+import { PWAInstallGate } from './PWAInstallGate';
 
 const BOOT_MIN_MS = 1_400;
 const BOOT_MAX_MS = 3_600;
@@ -123,22 +124,26 @@ export const AppGate: React.FC<{ children: React.ReactNode }> = ({ children }) =
     warmupSymbolsBackground();
   }, []);
 
+  let content: React.ReactNode;
   if (phase === 'app') {
-    return <>{children}</>;
-  }
-
-  if (phase === 'standalone') {
-    return <StandaloneGate onEnterTerminal={enterTerminal} />;
-  }
-
-  if (phase === 'portal') {
-    return <WebPortal onEnterTerminal={enterTerminal} />;
+    content = children;
+  } else if (phase === 'standalone') {
+    content = <StandaloneGate onEnterTerminal={enterTerminal} />;
+  } else if (phase === 'portal') {
+    content = <WebPortal onEnterTerminal={enterTerminal} />;
+  } else {
+    content = (
+      <div className="fixed inset-0 overflow-hidden bg-[#09090B]" data-app-gate="boot">
+        <SplashGlobe3D compact />
+        <BootScreen onDone={handleBootDone} />
+      </div>
+    );
   }
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-[#09090B]" data-app-gate="boot">
-      <SplashGlobe3D compact />
-      <BootScreen onDone={handleBootDone} />
-    </div>
+    <>
+      {content}
+      {phase === 'portal' || phase === 'app' ? <PWAInstallGate /> : null}
+    </>
   );
 };

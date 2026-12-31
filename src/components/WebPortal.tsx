@@ -4,7 +4,6 @@ import {
   ArrowRight,
   CandlestickChart,
   Database,
-  Download,
   Gauge,
   HardDrive,
   Layers,
@@ -17,8 +16,6 @@ import {
   X,
 } from 'lucide-react';
 import { SplashGlobe3D } from './SplashGlobe3D';
-import { PWAInstallModal } from './PWAInstallModal';
-import { usePWAInstall } from '../hooks/usePWAInstall';
 import {
   BINANCE_OVERVIEW_META,
   FIN_SOURCES,
@@ -101,9 +98,7 @@ export const WebPortal: React.FC<WebPortalProps> = ({ onEnterTerminal }) => {
   const [view, setView] = useState<PortalView>('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [providerFilter, setProviderFilter] = useState<'all' | FinGroup>('all');
-  const [installModalOpen, setInstallModalOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const pwa = usePWAInstall();
 
   const navigate = (next: PortalView) => {
     setView(next);
@@ -255,7 +250,7 @@ export const WebPortal: React.FC<WebPortalProps> = ({ onEnterTerminal }) => {
               <div className="relative z-10 mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:py-24">
                 <div className="max-w-2xl">
                   <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#EAB354]">
-                    Deddy Super Terminal · v2.25.3 · Portal Web
+                    Deddy Super Terminal · v2.27.0 · Portal Web
                   </div>
 
                   <h1
@@ -273,18 +268,6 @@ export const WebPortal: React.FC<WebPortalProps> = ({ onEnterTerminal }) => {
                     cepat dan rapi.
                   </p>
 
-                  {!pwa.isInstalled && (
-                    <div className="mt-7">
-                      <button
-                        type="button"
-                        onClick={() => setInstallModalOpen(true)}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/[0.14] bg-[#141418]/90 px-5 text-sm font-semibold text-[#F2F0EB] transition hover:border-[#EAB354]/45 hover:bg-[#1C1C22]"
-                      >
-                        <Download className="h-4 w-4 text-[#EAB354]" aria-hidden="true" />
-                        <span>Pasang Web App</span>
-                      </button>
-                    </div>
-                  )}
                 </div>
               </div>
             </section>
@@ -771,16 +754,6 @@ export const WebPortal: React.FC<WebPortalProps> = ({ onEnterTerminal }) => {
                   <strong className="font-semibold text-[#F2F0EB]">Masuk ke Terminal</strong> agar
                   akses harian lebih cepat dan bersih.
                 </p>
-                {!pwa.isInstalled && (
-                  <button
-                    type="button"
-                    onClick={() => setInstallModalOpen(true)}
-                    className="mt-4 inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-[#EAB354]/45 bg-[#D99B38]/15 px-3.5 text-xs font-semibold text-[#F5C970] hover:bg-[#D99B38]/25"
-                  >
-                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Pasang Sekarang</span>
-                  </button>
-                )}
               </div>
             </div>
 
@@ -838,7 +811,7 @@ export const WebPortal: React.FC<WebPortalProps> = ({ onEnterTerminal }) => {
         <footer className="border-t border-white/[0.08] bg-[#0B0B0D]">
           <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-7 text-xs text-[#78716C] sm:flex-row sm:items-center sm:px-6">
             <div>
-              <span className="font-semibold text-[#C9C4BA]">Deddy Super Terminal v2.25.3</span>
+              <span className="font-semibold text-[#C9C4BA]">Deddy Super Terminal v2.27.0</span>
               <span className="mx-2 text-[#44403C]">·</span>
               <span>Engine chart Vela™ (@luxalgo/vela, Apache-2.0)</span>
             </div>
@@ -862,24 +835,6 @@ export const WebPortal: React.FC<WebPortalProps> = ({ onEnterTerminal }) => {
         </footer>
       </div>
 
-      {installModalOpen && (
-        <PWAInstallModal
-          isOpen={installModalOpen}
-          canPrompt={pwa.canPrompt}
-          isInstalled={pwa.isInstalled}
-          isIOS={pwa.isIOS}
-          isAndroid={pwa.isAndroid}
-          canFullscreen={pwa.canFullscreen}
-          isFullscreen={pwa.isFullscreen}
-          onClose={() => setInstallModalOpen(false)}
-          onDismiss={() => {
-            pwa.dismissPrompt();
-            setInstallModalOpen(false);
-          }}
-          onInstall={pwa.promptInstall}
-          onToggleFullscreen={pwa.toggleFullscreen}
-        />
-      )}
     </div>
   );
 };

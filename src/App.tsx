@@ -103,7 +103,6 @@ export default function App() {
     error,
     activeScreen,
     navigateMainScreen,
-    setIsQuickActionsOpen,
     openAssetSearch,
     setAssetHomeView,
     assetHomeView,
@@ -119,7 +118,6 @@ export default function App() {
     crosshairEnabled,
     isAccountOpen,
     setIsAccountOpen,
-    isQuickActionsOpen,
     isEngineInfoOpen,
     setIsEngineInfoOpen,
     isSearchOpen,
@@ -212,15 +210,6 @@ export default function App() {
       if (order.entryPrice > 0) {
         addLevel({ price: order.entryPrice, side, kind: 'entry', lineStyle: 'solid' });
       }
-      if (order.takeProfit && order.takeProfit > 0) {
-        addLevel({
-          price: order.takeProfit,
-          side: 'buy',
-          kind: 'tp',
-          lineStyle: 'dashed',
-          color: '#22C58B',
-        });
-      }
       if (order.stopLoss && order.stopLoss > 0) {
         addLevel({
           price: order.stopLoss,
@@ -228,6 +217,15 @@ export default function App() {
           kind: 'sl',
           lineStyle: 'dashed',
           color: '#E5484D',
+        });
+      }
+      if (order.takeProfit && order.takeProfit > 0) {
+        addLevel({
+          price: order.takeProfit,
+          side: 'buy',
+          kind: 'tp',
+          lineStyle: 'dashed',
+          color: '#22C58B',
         });
       }
     }
@@ -335,7 +333,6 @@ export default function App() {
       navigateMainScreen={navigateMainScreen}
       openPaperOrdersCount={openPaperOrdersCount}
       openPaperOrders={openPaperOrders}
-      setIsQuickActionsOpen={setIsQuickActionsOpen}
       openAssetSearch={openAssetSearch}
       searchProvider={searchProvider}
       searchInitialQuery={searchInitialQuery}
@@ -394,7 +391,6 @@ export default function App() {
       paperOrders={paperOrders}
       paperLivePrices={paperLivePrices}
       handleUpdatePaperBalance={handleUpdatePaperBalance}
-      isQuickActionsOpen={isQuickActionsOpen}
       isEngineInfoOpen={isEngineInfoOpen}
       setIsEngineInfoOpen={setIsEngineInfoOpen}
       isSearchOpen={isSearchOpen}

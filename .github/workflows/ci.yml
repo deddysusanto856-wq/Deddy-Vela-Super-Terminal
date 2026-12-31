@@ -37,6 +37,8 @@ jobs:
         run: npm run test:drawing-persistence
       - name: Test chart order labels and lines
         run: npm run test:order-overlays
+      - name: Test consolidated feature gates
+        run: npm run test:ui-gates
       - name: Test Binance proxy allowlist and validation
         run: npm run test:binance-proxy
       - name: Dependency vulnerability audit

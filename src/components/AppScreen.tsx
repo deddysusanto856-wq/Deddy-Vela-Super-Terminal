@@ -6,19 +6,15 @@ import {
   Clock3,
   Crosshair,
   Info,
-  Layers,
   Maximize2,
-  MoreHorizontal,
   Search,
   Star,
   User as UserIcon,
-  Wallet,
 } from 'lucide-react';
 // Engine chart tunggal: Vela™ (@luxalgo/vela) dengan seluruh fitur terintegrasi.
 const VelaChartPanel = lazy(() => import('./VelaChartPanel'));
 const AssetHomeScreen = lazy(() => import('./AssetHomeScreen').then((m) => ({default: m.AssetHomeScreen})));
 const AccountOverviewScreen = lazy(() => import('./AccountOverviewScreen').then((m) => ({default: m.AccountOverviewScreen})));
-const QuickActionsPanel = lazy(() => import('./QuickActionsPanel').then((m) => ({default: m.QuickActionsPanel})));
 const AssetSearchModal = lazy(() => import('./AssetSearchModal').then((m) => ({default: m.AssetSearchModal})));
 const IndicatorLibraryModal = lazy(() => import('./IndicatorLibraryModal').then((m) => ({default: m.IndicatorLibraryModal})));
 const CandleColorModal = lazy(() => import('./CandleColorModal').then((m) => ({default: m.CandleColorModal})));
@@ -46,7 +42,6 @@ import { type WatchlistRecord } from '../services/localWorkspaceDb';
 import { type DeddyOrderLine } from '../vela/deddyOverlays';
 import { type TerminalMarketRef } from '../vela/marketMap';
 import {
-  getSafePhotoUrl,
   type FavoriteAssetTarget,
   type MainScreen,
 } from '../app/terminalHelpers';
@@ -57,7 +52,6 @@ export interface AppScreenProps {
   navigateMainScreen: (screen: MainScreen) => void;
   openPaperOrdersCount: number;
   openPaperOrders: PaperOrder[];
-  setIsQuickActionsOpen: Dispatch<SetStateAction<boolean>>;
   openAssetSearch: (
     mode: 'assets' | 'chart',
     provider?: 'global' | 'binance' | FinSourceId,
@@ -135,7 +129,6 @@ export interface AppScreenProps {
     auditAction?: string,
     auditDetails?: string
   ) => void;
-  isQuickActionsOpen: boolean;
   isEngineInfoOpen: boolean;
   setIsEngineInfoOpen: Dispatch<SetStateAction<boolean>>;
   isSearchOpen: boolean;
@@ -210,7 +203,6 @@ export function AppScreen(props: AppScreenProps) {
     navigateMainScreen,
     openPaperOrdersCount,
     openPaperOrders,
-    setIsQuickActionsOpen,
     openAssetSearch,
     searchProvider,
     searchInitialQuery,
@@ -267,7 +259,6 @@ export function AppScreen(props: AppScreenProps) {
     paperOrders,
     paperLivePrices,
     handleUpdatePaperBalance,
-    isQuickActionsOpen,
     isEngineInfoOpen,
     setIsEngineInfoOpen,
     isSearchOpen,
@@ -356,15 +347,6 @@ export function AppScreen(props: AppScreenProps) {
         </nav>
         <div className="pm-rail-foot">
           <div className="pm-rail-live"><span className="pm-rail-live-dot" />LIVE</div>
-          <button
-            type="button"
-            className="pm-rail-more"
-            title="Aksi cepat & alat terminal"
-            aria-label="Aksi cepat"
-            onClick={() => setIsQuickActionsOpen(true)}
-          >
-            <MoreHorizontal size={19} />
-          </button>
         </div>
       </aside>
       <div className="pm-shell-col">
@@ -522,20 +504,6 @@ export function AppScreen(props: AppScreenProps) {
 
             <button
               type="button"
-              onClick={() => {
-                setEditingIndicatorId(null);
-                setIsIndicatorsOpen(true);
-              }}
-              title={`Indikator (${activeIndicators.length})`}
-              aria-label={`Indikator (${activeIndicators.length})`}
-              className="pm-btn-labeled h-10 w-10 flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#F5C970] to-[#D99B38] hover:brightness-105 active:brightness-95 text-[#0B0B0D] shadow-[0_4px_14px_rgba(217,155,56,0.28),inset_0_1px_0_rgba(255,255,255,0.35)] transition-all shrink-0"
-            >
-              <Layers className="w-4 h-4 shrink-0" />
-              <span className="pm-btn-label hidden" aria-hidden="true">Indikator</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => setIsCandleColorOpen(true)}
               title="Warna Candle"
               aria-label="Warna Candle"
@@ -552,20 +520,6 @@ export function AppScreen(props: AppScreenProps) {
                 />
               </span>
               <span className="pm-btn-label hidden" aria-hidden="true">Warna Candle</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigateMainScreen('trade')}
-              title={`Trade${openPaperOrdersCount > 0 ? ` (${openPaperOrdersCount} posisi aktif)` : ''}`}
-              aria-label={`Trade${openPaperOrdersCount > 0 ? ` (${openPaperOrdersCount} posisi aktif)` : ''}`}
-              className={`h-10 w-10 flex items-center justify-center rounded-xl border transition-colors shrink-0 ${
-                openPaperOrdersCount > 0
-                  ? 'bg-[#22C58B]/15 hover:bg-[#22C58B]/25 border-[#22C58B]/40 text-[#22C58B]'
-                  : 'bg-[#0B0B0D] hover:bg-white/[0.08] active:bg-white/[0.12] border-white/[0.1] text-[#F2F0EB]'
-              }`}
-            >
-              <Wallet className="w-4 h-4 text-[#EAB354] shrink-0" />
             </button>
 
             <button
@@ -595,37 +549,6 @@ export function AppScreen(props: AppScreenProps) {
               <Maximize2 className="w-4 h-4 text-[#EAB354] shrink-0" />
             </button>
 
-            <button
-              type="button"
-              onClick={() => setIsAccountOpen(true)}
-              title={
-                user
-                  ? `${user.displayName || user.email} · Lokal ${syncStatus}`
-                  : 'Akun Lokal & Database Perangkat'
-              }
-              aria-label={user ? `Akun ${user.displayName || user.email}` : 'Akun'}
-              className="h-10 w-10 flex items-center justify-center rounded-xl bg-[#0B0B0D] hover:bg-white/[0.07] active:bg-white/[0.1] border border-white/[0.1] text-[#F2F0EB] transition-colors shrink-0"
-            >
-              {user ? (
-                (() => {
-                  const safePhoto = getSafePhotoUrl(user.photoURL);
-                  return safePhoto ? (
-                    <img
-                      src={safePhoto}
-                      alt={user.displayName || 'Akun'}
-                      className="w-5 h-5 rounded-full object-cover shrink-0"
-                      referrerPolicy="no-referrer"
-                    />
-                  ) : (
-                    <span className="w-5 h-5 rounded-full bg-[#D99B38]/25 text-[#F5C970] text-xs font-bold flex items-center justify-center shrink-0">
-                      {(user.displayName || user.email || 'T')[0].toUpperCase()}
-                    </span>
-                  );
-                })()
-              ) : (
-                <UserIcon className="w-4 h-4 text-[#EAB354] shrink-0" />
-              )}
-            </button>
           </div>
         </div>
       </header>
@@ -659,7 +582,10 @@ export function AppScreen(props: AppScreenProps) {
                   onMarketChange={handleVelaMarketChange}
                   onRequestGlobalSearch={(q) => openAssetSearch('chart', 'global', q ?? '')}
                   onOpenIndicatorSettings={handleOpenVelaIndicatorSettings}
-                  onOpenIndicatorLibrary={() => setIsIndicatorsOpen(true)}
+                  onOpenIndicatorLibrary={() => {
+                    setEditingIndicatorId(null);
+                    setIsIndicatorsOpen(true);
+                  }}
                   onNativeIndicatorCatalogChange={setNativeIndicators}
                   onSyncIndicatorVisibility={handleSyncVelaIndicatorVisibility}
                   onSyncIndicatorParams={handleUpdateIndicatorParams}
@@ -705,18 +631,6 @@ export function AppScreen(props: AppScreenProps) {
       )}
 
       </div>
-
-      {isQuickActionsOpen && (
-        <Suspense fallback={null}>
-<QuickActionsPanel
-          onClose={() => setIsQuickActionsOpen(false)}
-          onNavigate={navigateMainScreen}
-          onOpenCandleColors={() => setIsCandleColorOpen(true)}
-          onResetChart={handleResetChartDefault}
-          onOpenAccount={() => setIsAccountOpen(true)}
-        />
-</Suspense>
-      )}
 
       {isSearchOpen && (
         <Suspense fallback={null}>
