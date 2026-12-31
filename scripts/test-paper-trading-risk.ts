@@ -113,15 +113,15 @@ const closeEnough = (actual: number | null, expected: number, label: string) => 
     expected,
     'same-asset aggregate',
   );
-  closeEnough(
+  assert.equal(
     computeCrossMarginLiquidationPrice(
       first,
       [first, second, second],
       first.marginUsd + second.marginUsd,
       {},
     ),
-    expected,
-    'duplicate order IDs must not double-count margin exposure',
+    null,
+    'duplicate position IDs must fail closed rather than undercount shared exposure',
   );
 }
 
