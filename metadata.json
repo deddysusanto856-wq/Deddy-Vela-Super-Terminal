@@ -2,6 +2,8 @@
   "name": "Deddy Vela Super Terminal",
   "description": "Terminal multi-aset untuk chart, indikator teknikal, pemantauan pasar, simulasi trading, dan workspace adaptif.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"],
-  "version": "2.25.1"
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ],
+  "version": "2.25.2"
 }

@@ -1,6 +1,6 @@
 # Deddy Vela Super Terminal
 
-Versi: 2.25.1  
+Versi: 2.25.2
 Domain produksi aktif: https://deddy-vela-super-terminal-iota.vercel.app
 Sumber proyek resmi: branch main pada repositori ini.
 

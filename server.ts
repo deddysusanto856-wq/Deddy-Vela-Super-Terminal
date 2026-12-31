@@ -1319,7 +1319,7 @@ async function startServer() {
         },
       })
     );
-    app.get('*', (_req, res) => {
+    app.get('/{*splat}', (_req, res) => {
       res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
       res.sendFile(path.join(distDir, 'index.html'));
     });
