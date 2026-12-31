@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 // Engine chart tunggal: Vela™ (@luxalgo/vela) dengan seluruh fitur terintegrasi.
 const VelaChartPanel = lazy(() => import('./VelaChartPanel'));
+import { AutoStrategyOverlay } from './AutoStrategyOverlay';
+import { MonteCarloOverlay } from './MonteCarloOverlay';
 const AssetHomeScreen = lazy(() => import('./AssetHomeScreen').then((m) => ({default: m.AssetHomeScreen})));
 const AccountOverviewScreen = lazy(() => import('./AccountOverviewScreen').then((m) => ({default: m.AccountOverviewScreen})));
 const QuickActionsPanel = lazy(() => import('./QuickActionsPanel').then((m) => ({default: m.QuickActionsPanel})));
@@ -183,7 +185,7 @@ export interface AppScreenProps {
     stopLoss?: number | null;
     sourceId?: string;
     finNative?: string;
-  }) => void;
+  }) => boolean;
   handleClosePaperOrder: (orderId: string, exitPrice: number) => void;
   handleCloseAllPaperOrders: () => void;
   handleUpdatePaperOrderTargets: (
@@ -664,6 +666,20 @@ export function AppScreen(props: AppScreenProps) {
                 />
               </Suspense>
             </ErrorBoundary>
+            <AutoStrategyOverlay
+              symbol={symbol}
+              market={market}
+              timeframe={timeframe}
+              candles={candles}
+              candlesContextKey={candlesContextKey}
+              paperBalance={paperBalance}
+              paperOrders={paperOrders}
+              finInstrument={finInstrument}
+              onOpenPaperOrder={handleOpenPaperOrder}
+            />
+            <MonteCarloOverlay
+              candles={candlesContextKey === `${symbol}:${market}:${timeframe}` ? candles : []}
+            />
           </div>
         </div>
       </main>
