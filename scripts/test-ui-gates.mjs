@@ -34,6 +34,18 @@ assert.equal(count(appScreen, 'onOpenIndicatorLibrary={() => {'), 1, 'the Vela t
 assert.equal(count(velaChart, 'registerWidgetAction({'), 1, 'the native indicator action must be registered once');
 assert.equal(count(appScreen, 'setIsIndicatorsOpen(true)'), 1, 'the indicator dialog must have one activation path');
 assert.equal(count(appScreen, 'setIsAccountOpen(true)'), 1, 'account management must have one activation path');
+const singleInstanceFeatures = [
+  '<AssetSearchModal',
+  '<EngineInfoModal',
+  '<IndicatorLibraryModal',
+  '<CandleColorModal',
+  '<AuthAccountModal',
+  '<PaperTradingModal',
+];
+for (const component of singleInstanceFeatures) {
+  assert.equal(count(appScreen, component), 1, `${component} must have one mounted instance`);
+}
+assert.equal(count(appScreen, 'onClick={() => setIsEngineInfoOpen(true)}'), 1, 'engine information must have one entry');
 assert(!appScreen.includes('getSafePhotoUrl'), 'the duplicate header account shortcut must be absent');
 
 console.log('PASS: one installation, indicator, account, and chart-action gate');
