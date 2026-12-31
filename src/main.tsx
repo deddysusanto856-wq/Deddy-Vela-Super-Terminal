@@ -10,6 +10,9 @@ import { applyPerfTier } from './services/perfTier.ts';
 import './index.css';
 import './liquidGlassTheme.css';
 
+// Terapkan tema terang sebelum React mount, termasuk saat dibuka dari PWA cache lama.
+if (typeof document !== 'undefined') document.documentElement.classList.remove('dark');
+
 installGlobalButtonSounds();
 // deteksi kemampuan perangkat sebelum React mount (hp / tablet / desktop)
 applyPerfTier();
@@ -64,7 +67,8 @@ function setupServiceWorkerRuntime(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void checkForUpdate();
   });
-  window.setInterval(() => void checkForUpdate(), 15 * 60 * 1000);
+  window.setTimeout(() => void checkForUpdate(), 1_200);
+  window.setInterval(() => void checkForUpdate(), 5 * 60 * 1000);
 }
 
 if (import.meta.env.PROD) {

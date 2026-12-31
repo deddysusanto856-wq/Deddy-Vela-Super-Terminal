@@ -342,13 +342,11 @@ body {
 
 body :where(
   [class*="bg-[#"],
-  [class*="bg-slate-9"],
-  [class*="bg-slate-8"],
-  [class*="bg-gray-9"],
-  [class*="bg-gray-8"],
-  [class*="bg-zinc-9"],
-  [class*="bg-zinc-8"],
-  [class*="bg-neutral-9"],
+  [class*="bg-slate-"],
+  [class*="bg-gray-"],
+  [class*="bg-zinc-"],
+  [class*="bg-neutral-"],
+  [class*="bg-stone-"],
   [class*="bg-black"]
 ) {
   color: var(--pm-text);
