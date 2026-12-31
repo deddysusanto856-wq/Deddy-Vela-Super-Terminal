@@ -1,7 +1,7 @@
 {
   "name": "deddy-vela-super-terminal",
   "private": true,
-  "version": "2.24.0",
+  "version": "2.25.0",
   "description": "Deddy Vela Super Terminal — charting & paper trading terminal (Vela™ engine). Current version only.",
   "type": "module",
   "scripts": {

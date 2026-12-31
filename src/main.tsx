@@ -8,6 +8,7 @@ import { PWAInstallGate } from './components/PWAInstallGate.tsx';
 import { installGlobalButtonSounds } from './services/soundEngine.ts';
 import { applyPerfTier } from './services/perfTier.ts';
 import './index.css';
+import './liquidGlassTheme.css';
 
 installGlobalButtonSounds();
 // deteksi kemampuan perangkat sebelum React mount (hp / tablet / desktop)

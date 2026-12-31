@@ -1,8 +1,6 @@
 /**
- * Deddy ST — tema aesthetic untuk chart Vela.
- *
- * Mengikuti Warm Obsidian & Champagne Amber design system terminal:
- * latar obsidian hangat, aksen champagne gold, naik hijau mint, turun merah.
+ * Deddy ST — Liquid Glass Spectrum theme for the Vela chart workspace.
+ * A bright pearl canvas with blue-violet accents and high-contrast market colors.
  */
 
 import { createTheme } from '@luxalgo/vela';
@@ -11,19 +9,19 @@ export const DEDDY_VELA_STORAGE_KEY = 'deddy-st-vela-workspace';
 
 let cached: ReturnType<typeof createTheme> | null = null;
 
-/** Theme Vela bertema Deddy ST (dibuat sekali, dipakai ulang). */
+/** Theme Vela terang (dibuat sekali, dipakai ulang). */
 export function deddyVelaTheme() {
   if (!cached) {
     cached = createTheme({
-      base: 'dark',
+      base: 'light',
       colors: {
-        background: '#0B0B0D',
-        text: '#F2F0EB',
-        grid: '#1B1B20',
-        border: '#26262C',
-        up: '#22C58B',
-        down: '#E5484D',
-        accent: '#EAB354',
+        background: '#F6F9FF',
+        text: '#20324E',
+        grid: '#E2EAF6',
+        border: '#CBD8EC',
+        up: '#109B84',
+        down: '#D8617E',
+        accent: '#6988E2',
       },
     });
   }

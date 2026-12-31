@@ -1,6 +1,6 @@
 # Deddy Vela Super Terminal
 
-**Versi aktif: `2.21.0`**  
+**Versi aktif: `2.25.0`**  
 **Repo ini hanya untuk produk Deddy Vela Super Terminal.**  
 Nama/produk lama (mis. Pro Market Terminal) dan artefak versi sebelumnya **tidak lagi disimpan** di sini. Satu sumber kebenaran: branch `main` = kode & dokumentasi terkini.
 
@@ -11,6 +11,7 @@ Terminal charting & paper trading profesional (crypto, DEX, forex, emas/komodita
 - Paper trading multi-penyedia; chart menampilkan level order aktif tanpa teks label
 - Katalog & pencarian global dari **22 API publik tanpa API key**
 - PWA installable (fullscreen / standalone)
+- Antarmuka **Liquid Glass Spectrum**: gradasi pearl, ice-blue, dan lavender dengan panel kaca terang di seluruh workspace.
 
 > Engine chart: **Vela™** oleh LuxAlgo (Apache-2.0). Atribusi di pojok chart — lihat `NOTICE`.
 
