@@ -3,6 +3,7 @@ import type { Dispatch, RefObject, SetStateAction } from 'react';
 import {
   Activity,
   BarChart3,
+  LineChart,
   Clock3,
   Crosshair,
   Info,
@@ -17,6 +18,7 @@ import {
 // Engine chart tunggal: Vela™ (@luxalgo/vela) dengan seluruh fitur terintegrasi.
 const VelaChartPanel = lazy(() => import('./VelaChartPanel'));
 import { AutoStrategyOverlay } from './AutoStrategyOverlay';
+import { BacktestWorkspace } from './BacktestWorkspace';
 import { MonteCarloOverlay } from './MonteCarloOverlay';
 const AssetHomeScreen = lazy(() => import('./AssetHomeScreen').then((m) => ({default: m.AssetHomeScreen})));
 const AccountOverviewScreen = lazy(() => import('./AccountOverviewScreen').then((m) => ({default: m.AccountOverviewScreen})));
@@ -335,6 +337,7 @@ export function AppScreen(props: AppScreenProps) {
           {([
             ['assets', 'Aset', Search],
             ['chart', 'Chart', BarChart3],
+            ['backtest', 'Backtest', LineChart],
             ['trade', 'Trade', Activity],
             ['history', 'Riwayat', Clock3],
             ['account', 'Akun', UserIcon],
@@ -696,6 +699,16 @@ export function AppScreen(props: AppScreenProps) {
           initialView={assetHomeView}
         />
 </Suspense>
+      )}
+
+      {activeScreen === 'backtest' && (
+        <BacktestWorkspace
+          symbol={symbol}
+          market={market}
+          timeframe={timeframe}
+          finInstrument={finInstrument}
+          seedCandles={candlesContextKey === `${symbol}:${market}:${timeframe}` ? candles : []}
+        />
       )}
 
       {activeScreen === 'account' && (

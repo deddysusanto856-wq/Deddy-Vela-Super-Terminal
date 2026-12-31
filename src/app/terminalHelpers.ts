@@ -17,14 +17,15 @@ import {
   validateLastActivity,
 } from '../validation/index';
 
-export type MainScreen = 'assets' | 'chart' | 'trade' | 'history' | 'account';
-export const LOCAL_MAIN_SCREEN_KEY = 'pm_terminal_main_screen_v6';
+export type MainScreen = 'assets' | 'chart' | 'backtest' | 'trade' | 'history' | 'account';
+export const LOCAL_MAIN_SCREEN_KEY = 'pm_terminal_main_screen_v7';
 export const LOCAL_CROSSHAIR_KEY = 'pm_chart_crosshair_enabled_v1';
 export const SCREEN_TRANSITION_MS = 480;
 export const SCREEN_TRANSITION_SWAP_MS = 170;
 export const SCREEN_META: Record<MainScreen, { label: string }> = {
   assets: { label: 'Aset' },
   chart: { label: 'Chart' },
+  backtest: { label: 'Backtest' },
   trade: { label: 'Trade' },
   history: { label: 'Riwayat' },
   account: { label: 'Akun' },
@@ -34,7 +35,7 @@ export function readMainScreen(): MainScreen {
   if (typeof window === 'undefined') return 'chart';
   try {
     const raw = window.localStorage.getItem(LOCAL_MAIN_SCREEN_KEY);
-    return raw === 'chart' || raw === 'trade' || raw === 'history' || raw === 'account' || raw === 'assets' ? raw : 'chart';
+    return raw === 'chart' || raw === 'backtest' || raw === 'trade' || raw === 'history' || raw === 'account' || raw === 'assets' ? raw : 'chart';
   } catch {
     return 'chart';
   }
