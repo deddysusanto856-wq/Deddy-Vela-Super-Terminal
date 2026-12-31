@@ -130,6 +130,9 @@ jobs:
           echo "status=$status" >> "$GITHUB_OUTPUT"
           exit 0
 
+      - name: Verify production domain consistency
+        run: npm run test:site-domain
+
       - name: Production build
         id: build
         shell: bash

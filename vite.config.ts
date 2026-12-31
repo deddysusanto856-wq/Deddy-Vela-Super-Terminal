@@ -5,11 +5,29 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
+const siteConfig = JSON.parse(
+  fs.readFileSync(new URL('./site.config.json', import.meta.url), 'utf8'),
+) as { productionOrigin: string };
+const productionUrl = new URL(siteConfig.productionOrigin);
+if (productionUrl.protocol !== 'https:' || productionUrl.origin !== siteConfig.productionOrigin) {
+  throw new Error('site.config.json must contain one HTTPS production origin without a path.');
+}
+const productionOrigin = productionUrl.origin;
+
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'inject-production-origin',
+        transformIndexHtml(html: string) {
+          if (!html.includes('__PRODUCTION_ORIGIN__')) {
+            throw new Error('index.html is missing the production-origin placeholders.');
+          }
+          return html.replaceAll('__PRODUCTION_ORIGIN__', productionOrigin);
+        },
+      },
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['icon.svg', 'apple-touch-icon.png'],
