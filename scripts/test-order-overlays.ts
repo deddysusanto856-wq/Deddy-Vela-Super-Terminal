@@ -4,8 +4,8 @@ import { buildDeddyOrderOverlayOutput, type DeddyOrderLine } from '../src/vela/d
 const levels: DeddyOrderLine[] = [
   { price: 100, side: 'buy', kind: 'entry' },
   { price: 101, side: 'sell', kind: 'entry' },
-  { price: 110, side: 'buy', kind: 'tp' },
   { price: 90, side: 'sell', kind: 'sl' },
+  { price: 110, side: 'buy', kind: 'tp' },
   { price: 80, side: 'sell', kind: 'liq' },
   { price: 0, side: 'buy', kind: 'entry' },
   { price: Number.NaN, side: 'buy', kind: 'entry' },
@@ -20,7 +20,7 @@ assert.equal(series.length, 0, 'order overlays must not create extra information
 assert.equal(priceLines.length, 5, 'only valid horizontal price levels should render');
 assert.deepEqual(
   labels.map((label) => label.text),
-  ['BUY', 'SELL', 'TP', 'SL', 'LIQ'],
+  ['BUY', 'SELL', 'SL', 'TP', 'LIQ'],
   'only fixed short order labels may be shown',
 );
 assert.ok(priceLines.every((line) => line.title === undefined), 'price lines must not append descriptions');
