@@ -36,6 +36,8 @@ import {
   setDeddyOrderLines,
   type DeddyOrderLine,
 } from '../vela/deddyOverlays';
+import { registerUnifiedDragDrawingTools } from '../vela/drawingTools';
+import { loadDrawingDocument, saveDrawingDocument } from '../vela/drawingPersistence';
 import {
   classicIdFromType,
   classicTypeForId,
@@ -522,6 +524,7 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
       velaTf0,
       inferVelaProviderName(market0.symbol),
     );
+    const stopDrawingTypeSync = registerUnifiedDragDrawingTools();
     const ws = new VelaWorkspace(host, {
       layout: false, // satu chart penuh
       symbol: market0.symbol,
@@ -535,6 +538,8 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
         deddy: () => new DeddyFinancialProvider(),
       },
       persist: DEDDY_VELA_STORAGE_KEY,
+      drawingToolbar: true,
+      drawings: { clearOnSymbolChange: true },
       watermark: true,
       statusline: true,
       bottombar: true,
@@ -583,6 +588,31 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
     let unsubNativeAdded: (() => void) | null = null;
     let unsubDrawingCreated: (() => void) | null = null;
     let unsubDrawingStay: (() => void) | null = null;
+    let unsubDrawingEdited: (() => void) | null = null;
+    let unsubDrawingRemoved: (() => void) | null = null;
+    let unsubDrawingHistory: (() => void) | null = null;
+    let unsubDrawingGroups: (() => void) | null = null;
+    let activeDrawingSymbol = market0.symbol;
+
+    const getLocalDrawingStorage = () => {
+      try {
+        return window.localStorage;
+      } catch {
+        return null;
+      }
+    };
+    const persistActiveDrawingDocument = () => {
+      const storage = getLocalDrawingStorage();
+      if (!storage || !activeDrawingSymbol) return;
+      saveDrawingDocument(storage, activeDrawingSymbol, ws.chart.drawings.toJSON());
+    };
+    const restoreDrawingDocument = (nextSymbol: string) => {
+      if (!nextSymbol) return;
+      activeDrawingSymbol = nextSymbol;
+      const storage = getLocalDrawingStorage();
+      if (!storage) return;
+      ws.chart.drawings.fromJSON(loadDrawingDocument(storage, nextSymbol));
+    };
 
     const syncBack = (velaSymbol: string, velaTf: string) => {
       if (suppressMarketEventRef.current) return;
@@ -636,14 +666,20 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
       .then(() => {
         if (disposed) return;
         chartRef.current = ws.chart;
-        // Every drawing tool is one-gesture: after a completed drawing the chart returns
-        // to pointer/select mode, and sticky stay-mode cannot remain enabled.
+        ws.chart.drawings.setClearOnSymbolChange(true);
         ws.chart.drawings.setStayMode(false);
+        activeDrawingSymbol = desiredMarketRef.current.symbol || market0.symbol;
+        restoreDrawingDocument(activeDrawingSymbol);
         refreshNativeIndicatorCatalog(ws.chart);
         unsubDrawingCreated = ws.chart.on('drawing:created', () => {
           ws.chart.drawings.setStayMode(false);
           ws.chart.drawings.setTool(null);
+          persistActiveDrawingDocument();
         });
+        unsubDrawingEdited = ws.chart.on('drawing:edited', persistActiveDrawingDocument);
+        unsubDrawingRemoved = ws.chart.on('drawing:removed', persistActiveDrawingDocument);
+        unsubDrawingHistory = ws.chart.on('drawing:history', persistActiveDrawingDocument);
+        unsubDrawingGroups = ws.chart.on('drawing:groups', persistActiveDrawingDocument);
         unsubDrawingStay = ws.chart.on('drawing:stay', (ev) => {
           if (ev.on) ws.chart.drawings.setStayMode(false);
         });
@@ -657,7 +693,10 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
             symbol: string;
             timeframe: string;
           };
-          if (nextSymbol) syncBack(nextSymbol, nextTf);
+          if (nextSymbol) {
+            if (nextSymbol !== activeDrawingSymbol) restoreDrawingDocument(nextSymbol);
+            syncBack(nextSymbol, nextTf);
+          }
           refreshNativeIndicatorCatalog(ws.chart);
           refreshDeddyOrdersOverlay(ws.chart);
           scheduleAutoFitToVela(ws.chart, fitTimersRef);
@@ -734,6 +773,8 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
       resizeObs?.disconnect();
       if (rawPicker && origOpen) rawPicker.open = origOpen;
       if (rawPicker && origType) rawPicker.type = origType;
+      persistActiveDrawingDocument();
+      stopDrawingTypeSync();
       try {
         unregisterSettings();
       } catch {
@@ -747,6 +788,10 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
         unsubNativeAdded?.();
         unsubDrawingCreated?.();
         unsubDrawingStay?.();
+        unsubDrawingEdited?.();
+        unsubDrawingRemoved?.();
+        unsubDrawingHistory?.();
+        unsubDrawingGroups?.();
       } catch {
         /* noop */
       }
