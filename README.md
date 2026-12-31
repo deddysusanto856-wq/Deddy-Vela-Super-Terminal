@@ -14,6 +14,9 @@
   </p>
 </div>
 
+Versi: 2.27.0  
+Domain produksi aktif: https://deddy-vela-super-terminal-iota.vercel.app
+
 ---
 
 ## A clear workspace for market activity
