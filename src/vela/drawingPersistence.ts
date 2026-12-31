@@ -43,3 +43,19 @@ export function saveDrawingDocument(
     return false;
   }
 }
+
+/**
+ * Adopt the existing Vela document the first time a symbol gets its own key.
+ * This migrates legacy workspace drawings instead of replacing them with an empty
+ * document on the first load after the per-symbol storage model is introduced.
+ */
+export function loadOrAdoptDrawingDocument(
+  storage: DrawingStorage,
+  symbol: string,
+  existingDocument: unknown,
+): unknown {
+  const saved = loadDrawingDocument(storage, symbol);
+  if (saved !== null) return saved;
+  saveDrawingDocument(storage, symbol, existingDocument);
+  return existingDocument;
+}

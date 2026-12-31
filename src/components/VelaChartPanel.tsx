@@ -37,7 +37,7 @@ import {
   type DeddyOrderLine,
 } from '../vela/deddyOverlays';
 import { registerUnifiedDragDrawingTools } from '../vela/drawingTools';
-import { loadDrawingDocument, saveDrawingDocument } from '../vela/drawingPersistence';
+import { loadOrAdoptDrawingDocument, saveDrawingDocument } from '../vela/drawingPersistence';
 import {
   classicIdFromType,
   classicTypeForId,
@@ -611,7 +611,9 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
       activeDrawingSymbol = nextSymbol;
       const storage = getLocalDrawingStorage();
       if (!storage) return;
-      ws.chart.drawings.fromJSON(loadDrawingDocument(storage, nextSymbol));
+      ws.chart.drawings.fromJSON(
+        loadOrAdoptDrawingDocument(storage, nextSymbol, ws.chart.drawings.toJSON()),
+      );
     };
 
     const syncBack = (velaSymbol: string, velaTf: string) => {

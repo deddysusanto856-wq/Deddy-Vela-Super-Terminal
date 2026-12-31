@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {
   drawingDocumentStorageKey,
   loadDrawingDocument,
+  loadOrAdoptDrawingDocument,
   saveDrawingDocument,
   type DrawingStorage,
 } from '../src/vela/drawingPersistence';
@@ -40,6 +41,26 @@ assert.equal(saveDrawingDocument(storage, 'BINANCE:BTCUSDT', btcDocument), true)
 assert.equal(saveDrawingDocument(storage, 'BINANCE:ETHUSDT', ethDocument), true);
 assert.deepEqual(loadDrawingDocument(storage, 'binance:btcusdt'), btcDocument);
 assert.deepEqual(loadDrawingDocument(storage, 'BINANCE:ETHUSDT'), ethDocument);
+
+const legacyDocument = {
+  version: 1,
+  drawings: [{ id: 'legacy-line', type: 'trendline', anchors: [{ time: 5, price: 50 }, { time: 6, price: 60 }] }],
+};
+assert.deepEqual(
+  loadOrAdoptDrawingDocument(storage, 'BINANCE:SOLUSDT', legacyDocument),
+  legacyDocument,
+  'the existing Vela document should be retained for the first symbol-specific migration',
+);
+assert.deepEqual(
+  loadDrawingDocument(storage, 'BINANCE:SOLUSDT'),
+  legacyDocument,
+  'the adopted legacy document should be persisted for subsequent reloads',
+);
+assert.deepEqual(
+  loadOrAdoptDrawingDocument(storage, 'BINANCE:BTCUSDT', legacyDocument),
+  btcDocument,
+  'an existing per-symbol document must take precedence over the legacy fallback',
+);
 
 storage.setItem(drawingDocumentStorageKey('BINANCE:BTCUSDT')!, '{broken json');
 assert.equal(loadDrawingDocument(storage, 'BINANCE:BTCUSDT'), null, 'corrupt state must fail closed');
