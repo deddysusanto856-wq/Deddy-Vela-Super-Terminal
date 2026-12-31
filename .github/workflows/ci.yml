@@ -1,10 +1,9 @@
 name: CI & Verifikasi Produksi
 
 # Setiap update yang masuk ke main (atau PR) diuji otomatis:
-#   1. quality           — type check + build produksi wajib lulus
+#   1. quality           — unit/regression tests, audit dependency, type check, domain, build
 #   2. verify-production — setelah deploy Vercel berjalan, seluruh penyedia API
-#                          inti diverifikasi lewat proxy produksi. Gagal di sini
-#                          berarti deploy terbaru rusak — sinyal langsung.
+#                          inti, seluruh registry, dan stress test diverifikasi.
 # Deploy ke produksi sendiri ditangani integrasi Git Vercel (push main = deploy).
 
 on:
@@ -30,18 +29,27 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run test:trend-strategy
-      - run: npm audit --audit-level=low
-      - run: npm run lint
-      - run: npm run test:site-domain
-      - run: npm run build
+      - name: Test trend strategy
+        run: npm run test:trend-strategy
+      - name: Test cross-margin and liquidation risk
+        run: npm run test:paper-risk
+      - name: Test Binance proxy allowlist and validation
+        run: npm run test:binance-proxy
+      - name: Dependency vulnerability audit
+        run: npm audit --audit-level=low
+      - name: TypeScript validation
+        run: npm run lint
+      - name: Production domain consistency
+        run: npm run test:site-domain
+      - name: Production bundle, PWA, and bundle budget
+        run: npm run build
 
   verify-production:
     name: Verifikasi deploy produksi
     needs: quality
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Configure Git default branch before checkout
         run: git config --global init.defaultBranch main
@@ -50,7 +58,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 24
-      - name: Tunggu deploy, lalu verifikasi penyedia API inti
+
+      - name: Tunggu deploy dan verifikasi penyedia API inti
         run: |
           ok=0
           for i in 1 2 3 4 5; do
@@ -63,6 +72,12 @@ jobs:
             sleep 60
           done
           if [ "$ok" -ne 1 ]; then
-            echo "::error::Verifikasi produksi gagal setelah 5 percobaan"
+            echo "::error::Verifikasi penyedia API inti gagal setelah 5 percobaan"
             exit 1
           fi
+
+      - name: Verifikasi penuh seluruh penyedia API dan registry
+        run: npm run test:api-sync
+
+      - name: Stress test seluruh penyedia API produksi
+        run: npm run test:api-stress
