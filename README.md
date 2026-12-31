@@ -2,6 +2,12 @@
   <img src="./public/icon.svg" alt="Deddy Vela Super Terminal" width="76" />
   <h1>Deddy Vela Super Terminal</h1>
   <p><strong>Multi-asset charting · Technical analysis · Paper trading</strong></p>
+</div>
+
+Versi: 2.25.3  
+Domain produksi aktif: https://deddy-vela-super-terminal-iota.vercel.app
+
+<div align="center">
   <p><a href="https://deddy-vela-super-terminal-iota.vercel.app"><strong>Open production terminal ↗</strong></a></p>
   <p>
     <a href="https://github.com/deddysusanto856-wq/Deddy-Vela-Super-Terminal/actions/workflows/ci.yml">
