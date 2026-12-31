@@ -79,7 +79,10 @@ function wrapDrawingFactory(meta: DrawingTypeMeta): DrawingTypeMeta {
     drawing.placementMode = () => 'drag';
     drawing.onPlaced = (projector: Projector) => {
       if (sourceSchema.min <= 1 && sourceSchema.max <= 1) {
-        drawing.anchors.splice(1);
+        const releasePoint = drawing.anchors[drawing.anchors.length - 1];
+        if (releasePoint) {
+          drawing.anchors.splice(0, drawing.anchors.length, releasePoint);
+        }
       } else if (sourceSchema.min > 2) {
         completeDragAnchors(drawing.anchors, sourceSchema.min);
       }

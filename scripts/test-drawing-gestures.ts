@@ -57,6 +57,11 @@ try {
   ];
   singleDrawing.onPlaced({} as never);
   assert.equal(singleDrawing.anchors.length, 1, 'single-anchor tools keep their native anchor model');
+  assert.deepEqual(
+    singleDrawing.anchors[0],
+    { time: 2_000, price: 110 },
+    'single-anchor tools must be saved at the release position',
+  );
 
   console.log(`PASS: ${types.length} drawing tools use drag-release placement or native freehand capture`);
 } finally {
