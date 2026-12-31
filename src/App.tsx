@@ -186,56 +186,63 @@ export default function App() {
   // Garis harga order paper-trading untuk overlay chart Vela di seluruh penyedia API aktif.
   const velaOrderLines = useMemo<DeddyOrderLine[]>(() => {
     const activeKey = getPaperAssetKey(symbol, market, finInstrument?.sourceId);
+    const assetOrders = openPaperOrders.filter(
+      (order) => getPaperAssetKey(order.symbol, order.market, order.sourceId) === activeKey,
+    );
     const lines: DeddyOrderLine[] = [];
-    for (const o of openPaperOrders) {
-      if (getPaperAssetKey(o.symbol, o.market, o.sourceId) !== activeKey) continue;
-      const side = o.side === 'SHORT' ? 'sell' : 'buy';
-      if (o.entryPrice > 0) {
-        lines.push({
-          price: o.entryPrice,
-          side,
-          kind: 'entry',
-          lineStyle: 'solid',
-          label: side === 'buy' ? 'BUY' : 'SELL',
-        });
+    const seenLevels = new Set<string>();
+    const addLevel = (line: DeddyOrderLine) => {
+      const key = [line.kind ?? '', line.side ?? '', String(line.price)].join('|');
+      if (seenLevels.has(key)) return;
+      seenLevels.add(key);
+      lines.push(line);
+    };
+
+    for (const order of assetOrders) {
+      const side = order.side === 'SHORT' ? 'sell' : 'buy';
+      if (order.entryPrice > 0) {
+        addLevel({ price: order.entryPrice, side, kind: 'entry', lineStyle: 'solid' });
       }
-      if (o.takeProfit && o.takeProfit > 0) {
-        lines.push({
-          price: o.takeProfit,
+      if (order.takeProfit && order.takeProfit > 0) {
+        addLevel({
+          price: order.takeProfit,
           side: 'buy',
           kind: 'tp',
           lineStyle: 'dashed',
-          label: 'TP',
           color: '#22C58B',
         });
       }
-      if (o.stopLoss && o.stopLoss > 0) {
-        lines.push({
-          price: o.stopLoss,
+      if (order.stopLoss && order.stopLoss > 0) {
+        addLevel({
+          price: order.stopLoss,
           side: 'sell',
           kind: 'sl',
           lineStyle: 'dashed',
-          label: 'SL',
           color: '#E5484D',
         });
       }
+    }
+
+    // One cross-margin liquidation level represents the active asset's shared account exposure.
+    const referenceOrder = assetOrders[0];
+    if (referenceOrder) {
       const liquidationPrice = computeCrossMarginLiquidationPrice(
-        o,
+        referenceOrder,
         openPaperOrders,
         paperBalance,
         paperLivePrices,
       );
-      if (liquidationPrice && liquidationPrice > 0) {
-        lines.push({
+      if (liquidationPrice !== null && liquidationPrice > 0) {
+        addLevel({
           price: liquidationPrice,
           side: 'sell',
           kind: 'liq',
           lineStyle: 'dashed',
-          label: 'LIQ',
           color: '#EAB354',
         });
       }
     }
+
     return lines;
   }, [
     openPaperOrders,

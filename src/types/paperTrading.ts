@@ -19,6 +19,7 @@ export interface PaperOrder {
   exitPrice: number | null;
   takeProfit: number | null;
   stopLoss: number | null;
+  /** Cross-margin price recorded at liquidation; open-position levels are calculated from the portfolio. */
   liquidationPrice: number | null;
   realizedPnlUsd: number;
   roePct: number;

@@ -19,6 +19,7 @@
     "test:bundle-budget": "node scripts/check-bundle-budget.mjs",
     "test:trend-strategy": "tsx scripts/test-trend-strategy.ts",
     "test:paper-risk": "tsx scripts/test-paper-trading-risk.ts",
+    "test:order-overlays": "tsx scripts/test-order-overlays.ts",
     "test:binance-proxy": "node scripts/test-binance-proxy.mjs"
   },
   "dependencies": {
