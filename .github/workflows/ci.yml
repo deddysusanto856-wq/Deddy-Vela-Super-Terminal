@@ -31,6 +31,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:trend-strategy
+      - run: npm run test:strategy-backtest
+      - run: npm audit --audit-level=low
       - run: npm run lint
       - run: npm run build
 
