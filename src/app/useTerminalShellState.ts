@@ -89,8 +89,6 @@ export interface TerminalShellState {
   setIsTradeWorkspaceOpen: Dispatch<SetStateAction<boolean>>;
   isAccountOpen: boolean;
   setIsAccountOpen: Dispatch<SetStateAction<boolean>>;
-  isQuickActionsOpen: boolean;
-  setIsQuickActionsOpen: Dispatch<SetStateAction<boolean>>;
   isEngineInfoOpen: boolean;
   setIsEngineInfoOpen: Dispatch<SetStateAction<boolean>>;
   editingIndicatorId: string | null;
@@ -200,7 +198,6 @@ export function useTerminalShellState(): TerminalShellState {
   const [isCandleColorOpen, setIsCandleColorOpen] = useState(false);
   const [isTradeWorkspaceOpen, setIsTradeWorkspaceOpen] = useState(activeScreen === 'trade' || activeScreen === 'history');
   const [isAccountOpen, setIsAccountOpen] = useState(false);
-  const [isQuickActionsOpen, setIsQuickActionsOpen] = useState(false);
   const [isEngineInfoOpen, setIsEngineInfoOpen] = useState(false);
   const [editingIndicatorId, setEditingIndicatorId] = useState<string | null>(null);
   // Workspace transition: a brief premium loading veil between workspaces.
@@ -222,7 +219,6 @@ export function useTerminalShellState(): TerminalShellState {
       setIsCandleColorOpen(false);
       setIsTradeWorkspaceOpen(screen === 'trade' || screen === 'history');
       setIsAccountOpen(false);
-      setIsQuickActionsOpen(false);
       setIsEngineInfoOpen(false);
     }, SCREEN_TRANSITION_SWAP_MS));
     screenTransitionTimersRef.current.push(window.setTimeout(() => {
@@ -315,8 +311,6 @@ export function useTerminalShellState(): TerminalShellState {
     setIsTradeWorkspaceOpen,
     isAccountOpen,
     setIsAccountOpen,
-    isQuickActionsOpen,
-    setIsQuickActionsOpen,
     isEngineInfoOpen,
     setIsEngineInfoOpen,
     editingIndicatorId,
