@@ -6,7 +6,6 @@ import {
   Clock3,
   Crosshair,
   Info,
-  Layers,
   Maximize2,
   Search,
   Star,
@@ -505,20 +504,6 @@ export function AppScreen(props: AppScreenProps) {
 
             <button
               type="button"
-              onClick={() => {
-                setEditingIndicatorId(null);
-                setIsIndicatorsOpen(true);
-              }}
-              title={`Indikator (${activeIndicators.length})`}
-              aria-label={`Indikator (${activeIndicators.length})`}
-              className="pm-btn-labeled h-10 w-10 flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#F5C970] to-[#D99B38] hover:brightness-105 active:brightness-95 text-[#0B0B0D] shadow-[0_4px_14px_rgba(217,155,56,0.28),inset_0_1px_0_rgba(255,255,255,0.35)] transition-all shrink-0"
-            >
-              <Layers className="w-4 h-4 shrink-0" />
-              <span className="pm-btn-label hidden" aria-hidden="true">Indikator</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => setIsCandleColorOpen(true)}
               title="Warna Candle"
               aria-label="Warna Candle"
@@ -597,6 +582,10 @@ export function AppScreen(props: AppScreenProps) {
                   onMarketChange={handleVelaMarketChange}
                   onRequestGlobalSearch={(q) => openAssetSearch('chart', 'global', q ?? '')}
                   onOpenIndicatorSettings={handleOpenVelaIndicatorSettings}
+                  onOpenIndicatorLibrary={() => {
+                    setEditingIndicatorId(null);
+                    setIsIndicatorsOpen(true);
+                  }}
                   onNativeIndicatorCatalogChange={setNativeIndicators}
                   onSyncIndicatorVisibility={handleSyncVelaIndicatorVisibility}
                   onSyncIndicatorParams={handleUpdateIndicatorParams}
