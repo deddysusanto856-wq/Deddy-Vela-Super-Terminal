@@ -56,7 +56,7 @@ export interface PaperTradingActionsApi {
     stopLoss?: number | null;
     sourceId?: string;
     finNative?: string;
-  }) => void;
+  }) => boolean;
   handleClosePaperOrder: (orderId: string, exitPrice: number) => void;
   handleCloseAllPaperOrders: () => void;
   handleUpdatePaperOrderTargets: (
@@ -185,7 +185,7 @@ export function usePaperTradingActions(deps: PaperTradingActionsDeps): PaperTrad
       stopLoss?: number | null;
       sourceId?: string;
       finNative?: string;
-    }) => {
+    }): boolean => {
       const snap = latestPaperRef.current;
       const lockedMargin = snap.orders
         .filter((o) => o.status === 'open')
@@ -204,7 +204,7 @@ export function usePaperTradingActions(deps: PaperTradingActionsDeps): PaperTrad
         stopLoss: params.stopLoss,
         availableBalance,
       });
-      if (!orderRes.ok) return;
+      if (!orderRes.ok) return false;
 
       const valid = orderRes.value;
       const effectiveSourceId =
@@ -226,7 +226,7 @@ export function usePaperTradingActions(deps: PaperTradingActionsDeps): PaperTrad
 
       const totalMargin = ordersToCreate.reduce((sum, o) => sum + o.marginUsd, 0);
       if (totalMargin > availableBalance + 1e-6) {
-        return;
+        return false;
       }
 
       const orderAssetKey = getPaperAssetKey(valid.symbol, valid.market, effectiveSourceId);
@@ -278,6 +278,7 @@ export function usePaperTradingActions(deps: PaperTradingActionsDeps): PaperTrad
           });
         }
       }
+      return true;
     },
     [user, enqueueBatchedPaperWrite, commitPaperMemoryAndLocal, persistPaperLocal]
   );
