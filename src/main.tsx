@@ -4,7 +4,6 @@ import { Analytics } from '@vercel/analytics/react';
 import App from './App.tsx';
 import { AppGate } from './components/AppGate.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
-import { PWAInstallGate } from './components/PWAInstallGate.tsx';
 import { installGlobalButtonSounds } from './services/soundEngine.ts';
 import { applyPerfTier } from './services/perfTier.ts';
 import './index.css';
@@ -86,8 +85,6 @@ if (rootEl) {
     <ErrorBoundary scopeLabel="app">
       <AppGate>
         <App />
-        {/* Pop-up + tombol install PWA; mount setelah splash selesai */}
-        <PWAInstallGate />
       </AppGate>
       <Analytics />
     </ErrorBoundary>
