@@ -8,17 +8,14 @@ import {
   Info,
   Layers,
   Maximize2,
-  MoreHorizontal,
   Search,
   Star,
   User as UserIcon,
-  Wallet,
 } from 'lucide-react';
 // Engine chart tunggal: Vela™ (@luxalgo/vela) dengan seluruh fitur terintegrasi.
 const VelaChartPanel = lazy(() => import('./VelaChartPanel'));
 const AssetHomeScreen = lazy(() => import('./AssetHomeScreen').then((m) => ({default: m.AssetHomeScreen})));
 const AccountOverviewScreen = lazy(() => import('./AccountOverviewScreen').then((m) => ({default: m.AccountOverviewScreen})));
-const QuickActionsPanel = lazy(() => import('./QuickActionsPanel').then((m) => ({default: m.QuickActionsPanel})));
 const AssetSearchModal = lazy(() => import('./AssetSearchModal').then((m) => ({default: m.AssetSearchModal})));
 const IndicatorLibraryModal = lazy(() => import('./IndicatorLibraryModal').then((m) => ({default: m.IndicatorLibraryModal})));
 const CandleColorModal = lazy(() => import('./CandleColorModal').then((m) => ({default: m.CandleColorModal})));
@@ -57,7 +54,6 @@ export interface AppScreenProps {
   navigateMainScreen: (screen: MainScreen) => void;
   openPaperOrdersCount: number;
   openPaperOrders: PaperOrder[];
-  setIsQuickActionsOpen: Dispatch<SetStateAction<boolean>>;
   openAssetSearch: (
     mode: 'assets' | 'chart',
     provider?: 'global' | 'binance' | FinSourceId,
@@ -135,7 +131,6 @@ export interface AppScreenProps {
     auditAction?: string,
     auditDetails?: string
   ) => void;
-  isQuickActionsOpen: boolean;
   isEngineInfoOpen: boolean;
   setIsEngineInfoOpen: Dispatch<SetStateAction<boolean>>;
   isSearchOpen: boolean;
@@ -210,7 +205,6 @@ export function AppScreen(props: AppScreenProps) {
     navigateMainScreen,
     openPaperOrdersCount,
     openPaperOrders,
-    setIsQuickActionsOpen,
     openAssetSearch,
     searchProvider,
     searchInitialQuery,
@@ -267,7 +261,6 @@ export function AppScreen(props: AppScreenProps) {
     paperOrders,
     paperLivePrices,
     handleUpdatePaperBalance,
-    isQuickActionsOpen,
     isEngineInfoOpen,
     setIsEngineInfoOpen,
     isSearchOpen,
@@ -356,15 +349,6 @@ export function AppScreen(props: AppScreenProps) {
         </nav>
         <div className="pm-rail-foot">
           <div className="pm-rail-live"><span className="pm-rail-live-dot" />LIVE</div>
-          <button
-            type="button"
-            className="pm-rail-more"
-            title="Aksi cepat & alat terminal"
-            aria-label="Aksi cepat"
-            onClick={() => setIsQuickActionsOpen(true)}
-          >
-            <MoreHorizontal size={19} />
-          </button>
         </div>
       </aside>
       <div className="pm-shell-col">
@@ -556,20 +540,6 @@ export function AppScreen(props: AppScreenProps) {
 
             <button
               type="button"
-              onClick={() => navigateMainScreen('trade')}
-              title={`Trade${openPaperOrdersCount > 0 ? ` (${openPaperOrdersCount} posisi aktif)` : ''}`}
-              aria-label={`Trade${openPaperOrdersCount > 0 ? ` (${openPaperOrdersCount} posisi aktif)` : ''}`}
-              className={`h-10 w-10 flex items-center justify-center rounded-xl border transition-colors shrink-0 ${
-                openPaperOrdersCount > 0
-                  ? 'bg-[#22C58B]/15 hover:bg-[#22C58B]/25 border-[#22C58B]/40 text-[#22C58B]'
-                  : 'bg-[#0B0B0D] hover:bg-white/[0.08] active:bg-white/[0.12] border-white/[0.1] text-[#F2F0EB]'
-              }`}
-            >
-              <Wallet className="w-4 h-4 text-[#EAB354] shrink-0" />
-            </button>
-
-            <button
-              type="button"
               onClick={() => setCrosshairEnabled((enabled) => !enabled)}
               title={crosshairEnabled ? 'Matikan Crosshair' : 'Aktifkan Crosshair'}
               aria-label={crosshairEnabled ? 'Matikan Crosshair' : 'Aktifkan Crosshair'}
@@ -705,18 +675,6 @@ export function AppScreen(props: AppScreenProps) {
       )}
 
       </div>
-
-      {isQuickActionsOpen && (
-        <Suspense fallback={null}>
-<QuickActionsPanel
-          onClose={() => setIsQuickActionsOpen(false)}
-          onNavigate={navigateMainScreen}
-          onOpenCandleColors={() => setIsCandleColorOpen(true)}
-          onResetChart={handleResetChartDefault}
-          onOpenAccount={() => setIsAccountOpen(true)}
-        />
-</Suspense>
-      )}
 
       {isSearchOpen && (
         <Suspense fallback={null}>
