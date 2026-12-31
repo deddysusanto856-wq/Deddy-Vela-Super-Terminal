@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
+    "test:site-domain": "node scripts/verify-site-domain.mjs",
     "test:api-sync": "node scripts/verify-api-sync.mjs --mode full --rounds 3 --concurrency 4",
     "test:api-stress": "node scripts/verify-api-sync.mjs --mode stress --rounds 6 --concurrency 8",
     "test:bundle-budget": "node scripts/check-bundle-budget.mjs",
