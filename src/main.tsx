@@ -9,6 +9,7 @@ import { installGlobalButtonSounds } from './services/soundEngine.ts';
 import { applyPerfTier } from './services/perfTier.ts';
 import './index.css';
 import './liquidGlassTheme.css';
+import './liquidGlassFinish.css';
 
 // Terapkan tema terang sebelum React mount, termasuk saat dibuka dari PWA cache lama.
 if (typeof document !== 'undefined') document.documentElement.classList.remove('dark');
