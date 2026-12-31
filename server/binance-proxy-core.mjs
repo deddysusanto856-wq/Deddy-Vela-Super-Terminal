@@ -34,6 +34,7 @@ const FUTURES_ENDPOINTS = new Set([
 
 const ALLOWED_QUERY_KEYS = new Set([
   'symbol', 'pair', 'contractType', 'interval', 'limit', 'endTime', 'startTime', 'period',
+  'symbolStatus', 'showPermissionSets',
 ]);
 const ALLOWED_INTERVALS = new Set([
   '1s', '1m', '3m', '5m', '15m', '30m', '1h', '2h', '4h', '6h', '8h', '12h', '1d', '3d', '1w', '1M',
@@ -79,6 +80,12 @@ export function resolveBinanceProxyRequest(requestUrl) {
       return { ok: false, status: 400, error: 'Unsupported or duplicate query parameter' };
     }
     seen.add(key);
+    if (key === 'symbolStatus' && (market !== 'spot' || value !== 'TRADING')) {
+      return { ok: false, status: 400, error: 'Invalid symbolStatus' };
+    }
+    if (key === 'showPermissionSets' && (market !== 'spot' || !['true', 'false'].includes(value))) {
+      return { ok: false, status: 400, error: 'Invalid showPermissionSets' };
+    }
     if ((key === 'symbol' || key === 'pair') && !/^[A-Z0-9]{3,24}$/.test(value)) {
       return { ok: false, status: 400, error: `Invalid ${key}` };
     }

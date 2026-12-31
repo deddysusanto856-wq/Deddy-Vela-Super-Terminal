@@ -95,7 +95,7 @@ const ALLOWED_ENDPOINTS = {
   ]),
 } as const;
 
-const ALLOWED_QUERY_KEYS = new Set(['symbol', 'interval', 'limit', 'endTime']);
+const ALLOWED_QUERY_KEYS = new Set(['symbol', 'interval', 'limit', 'endTime', 'symbolStatus', 'showPermissionSets']);
 const ALLOWED_INTERVALS = new Set(['1s', '1m', '3m', '5m', '15m', '30m', '1h', '2h', '4h', '6h', '8h', '12h', '1d', '3d', '1w', '1M']);
 
 function getClientKey(req: express.Request): string {
@@ -158,6 +158,8 @@ function validateProxyQuery(rawQuery: string, market: 'spot' | 'futures'): boole
   for (const [key, value] of params.entries()) {
     if (!ALLOWED_QUERY_KEYS.has(key) || seen.has(key)) return false;
     seen.add(key);
+    if (key === 'symbolStatus' && (market !== 'spot' || value !== 'TRADING')) return false;
+    if (key === 'showPermissionSets' && (market !== 'spot' || !['true', 'false'].includes(value))) return false;
     if (key === 'symbol' && !/^[A-Z0-9]{3,24}$/.test(value)) return false;
     if (key === 'interval') {
       if (!ALLOWED_INTERVALS.has(value)) return false;
@@ -1201,7 +1203,7 @@ async function startServer() {
             method: 'GET',
             headers: {
               Accept: 'application/json, application/xml;q=0.9, */*;q=0.5',
-              'User-Agent': 'DeddySuperTerminal/2.20.0 (financial-proxy)',
+              'User-Agent': 'DeddySuperTerminal/2.25.3 (financial-proxy)',
               ...resolved.headers,
             },
             signal: controller.signal,

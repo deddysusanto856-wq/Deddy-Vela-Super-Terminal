@@ -1,7 +1,7 @@
 {
   "name": "deddy-vela-super-terminal",
   "private": true,
-  "version": "2.25.2",
+  "version": "2.25.3",
   "description": "Deddy Vela Super Terminal — charting & paper trading terminal (Vela™ engine). Current version only.",
   "type": "module",
   "scripts": {
@@ -18,7 +18,8 @@
     "test:api-stress": "node scripts/verify-api-sync.mjs --mode stress --rounds 6 --concurrency 8",
     "test:bundle-budget": "node scripts/check-bundle-budget.mjs",
     "test:trend-strategy": "tsx scripts/test-trend-strategy.ts",
-    "test:paper-risk": "tsx scripts/test-paper-trading-risk.ts"
+    "test:paper-risk": "tsx scripts/test-paper-trading-risk.ts",
+    "test:binance-proxy": "node scripts/test-binance-proxy.mjs"
   },
   "dependencies": {
     "@luxalgo/vela": "0.11.12",

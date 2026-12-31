@@ -255,7 +255,7 @@ export const WebPortal: React.FC<WebPortalProps> = ({ onEnterTerminal }) => {
               <div className="relative z-10 mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:py-24">
                 <div className="max-w-2xl">
                   <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#EAB354]">
-                    Deddy Super Terminal · v2.20 · Portal Web
+                    Deddy Super Terminal · v2.25.3 · Portal Web
                   </div>
 
                   <h1
@@ -838,7 +838,7 @@ export const WebPortal: React.FC<WebPortalProps> = ({ onEnterTerminal }) => {
         <footer className="border-t border-white/[0.08] bg-[#0B0B0D]">
           <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-7 text-xs text-[#78716C] sm:flex-row sm:items-center sm:px-6">
             <div>
-              <span className="font-semibold text-[#C9C4BA]">Deddy Super Terminal v2.20</span>
+              <span className="font-semibold text-[#C9C4BA]">Deddy Super Terminal v2.25.3</span>
               <span className="mx-2 text-[#44403C]">·</span>
               <span>Engine chart Vela™ (@luxalgo/vela, Apache-2.0)</span>
             </div>
