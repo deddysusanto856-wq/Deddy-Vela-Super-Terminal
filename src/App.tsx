@@ -210,15 +210,6 @@ export default function App() {
       if (order.entryPrice > 0) {
         addLevel({ price: order.entryPrice, side, kind: 'entry', lineStyle: 'solid' });
       }
-      if (order.takeProfit && order.takeProfit > 0) {
-        addLevel({
-          price: order.takeProfit,
-          side: 'buy',
-          kind: 'tp',
-          lineStyle: 'dashed',
-          color: '#22C58B',
-        });
-      }
       if (order.stopLoss && order.stopLoss > 0) {
         addLevel({
           price: order.stopLoss,
@@ -226,6 +217,15 @@ export default function App() {
           kind: 'sl',
           lineStyle: 'dashed',
           color: '#E5484D',
+        });
+      }
+      if (order.takeProfit && order.takeProfit > 0) {
+        addLevel({
+          price: order.takeProfit,
+          side: 'buy',
+          kind: 'tp',
+          lineStyle: 'dashed',
+          color: '#22C58B',
         });
       }
     }
