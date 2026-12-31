@@ -1,39 +1,41 @@
 # Deddy Vela Super Terminal
 
 Versi: 2.25.1  
-Domain utama: https://deddy-vela-super-terminal-iota.vercel.app  
+Domain utama: https://deddy-vela-super-terminal-iota.vercel.app/  
 Sumber proyek resmi: branch main pada repositori ini.
 
-Terminal terpadu untuk pemantauan pasar dan pengelolaan workspace trading, dengan antarmuka **Bright Liquid Glass**.
+Terminal terpadu untuk chart multi-aset, indikator, pemantauan pasar, dan pengelolaan simulasi trading. Antarmuka menggunakan desain bawaan **Warm Obsidian & Champagne Amber** dengan permukaan gelap matte dan aksen emas.
 
 ## Fitur utama
 
 - Chart dan workspace multi-aset.
-- Kumpulan indikator dan alat visual.
+- Indikator teknikal dan alat visual.
 - Simulasi trading, pengelolaan order, serta riwayat aktivitas.
 - Pencarian aset, watchlist, dan pemantauan data pasar.
 - Pengaturan akun dan penyimpanan workspace.
 - Dukungan aplikasi web yang dapat dipasang (PWA).
 - Tata letak adaptif untuk desktop, tablet, dan ponsel.
 
-Deskripsi fitur sengaja disajikan pada tingkat umum. Detail implementasi dan komponen internal tidak dipublikasikan melalui dokumentasi ini.
-
 ## Sumber perubahan dan validasi
 
-- GitHub adalah sumber utama untuk seluruh kode, aset, konfigurasi, dan dokumentasi proyek.
-- Semua perubahan proyek dicatat melalui commit pada repositori; branch main adalah versi acuan.
-- Vercel digunakan untuk build, preview, dan verifikasi hasil dari commit GitHub. Perubahan source tidak dilakukan langsung di Vercel.
-- Domain utama proyek dipertahankan pada alamat yang tercantum di bagian atas.
+- GitHub adalah sumber utama untuk kode, aset, konfigurasi, dan dokumentasi proyek.
+- Branch main menjadi acuan versi yang digunakan.
+- Vercel digunakan untuk build, preview, deployment, dan verifikasi dari commit GitHub.
+- Domain produksi dan alamat canonical proyek menggunakan URL utama yang tercantum di bagian atas.
 
-Data akun dan aktivitas runtime pengguna tidak disimpan sebagai berkas repositori. Data tersebut tetap mengikuti mekanisme penyimpanan aplikasi agar tidak mencampurkan data privat ke source control.
+Data akun dan aktivitas runtime pengguna tetap mengikuti mekanisme penyimpanan aplikasi dan tidak disimpan sebagai berkas repositori.
 
 ## Menjalankan proyek
 
-Perintah: npm install, npm run dev, npm run lint, dan npm run build.
+```bash
+npm install
+npm run dev
+npm run lint
+npm run build
+```
 
 ## Pembaruan terakhir
 
-- Penyempurnaan konsistensi tampilan Bright Liquid Glass pada shell, panel, kontrol, dan overlay.
-- Dokumentasi diringkas agar hanya menampilkan gambaran fitur utama.
-- Interval pemeriksaan pembaruan PWA diselaraskan dengan implementasi.
-- Validasi perubahan dilakukan dari preview yang dibangun berdasarkan branch GitHub.
+- Desain antarmuka dikembalikan ke tema bawaan Warm Obsidian & Champagne Amber.
+- Metadata web dan warna PWA diselaraskan dengan tema gelap.
+- URL canonical, Open Graph, dan dokumentasi memakai domain produksi saat ini.
