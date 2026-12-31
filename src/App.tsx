@@ -103,7 +103,6 @@ export default function App() {
     error,
     activeScreen,
     navigateMainScreen,
-    setIsQuickActionsOpen,
     openAssetSearch,
     setAssetHomeView,
     assetHomeView,
@@ -119,7 +118,6 @@ export default function App() {
     crosshairEnabled,
     isAccountOpen,
     setIsAccountOpen,
-    isQuickActionsOpen,
     isEngineInfoOpen,
     setIsEngineInfoOpen,
     isSearchOpen,
@@ -335,7 +333,6 @@ export default function App() {
       navigateMainScreen={navigateMainScreen}
       openPaperOrdersCount={openPaperOrdersCount}
       openPaperOrders={openPaperOrders}
-      setIsQuickActionsOpen={setIsQuickActionsOpen}
       openAssetSearch={openAssetSearch}
       searchProvider={searchProvider}
       searchInitialQuery={searchInitialQuery}
@@ -394,7 +391,6 @@ export default function App() {
       paperOrders={paperOrders}
       paperLivePrices={paperLivePrices}
       handleUpdatePaperBalance={handleUpdatePaperBalance}
-      isQuickActionsOpen={isQuickActionsOpen}
       isEngineInfoOpen={isEngineInfoOpen}
       setIsEngineInfoOpen={setIsEngineInfoOpen}
       isSearchOpen={isSearchOpen}
