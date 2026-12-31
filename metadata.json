@@ -1,7 +1,7 @@
 {
   "name": "Deddy Vela Super Terminal",
-  "description": "Terminal charting & paper trading profesional berbasis Vela™. Satu sumber kebenaran: versi terkini saja. Chart presisi, 22 API publik, indikator Deddy + Vela, paper trading multi-penyedia, closed trade markers, PWA.",
+  "description": "Terminal multi-aset untuk chart, indikator teknikal, pemantauan pasar, simulasi trading, dan workspace adaptif.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"],
-  "version": "2.21.0"
+  "version": "2.25.1"
 }
