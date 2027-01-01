@@ -61,4 +61,39 @@ function normalizeTitle(value: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
-    .tr¶»§q«^
+    .trim();
+}
+
+/**
+ * Keep one add-entry per actual study. Deddy equivalents are hidden from the
+ * native list; Vela-only studies such as VPVR, RMA, ZLEMA, VIDYA and correlation
+ * studies remain available.
+ */
+export function filterUniqueNativeIndicators<T extends { type: string; title: string }>(
+  entries: readonly T[],
+): T[] {
+  const seenTypes = new Set<string>();
+  const seenTitles = new Set<string>();
+  const unique: T[] = [];
+
+  for (const entry of entries) {
+    const type = entry.type.trim().toLowerCase();
+    const title = normalizeTitle(entry.title);
+
+    if (
+      !type ||
+      type.startsWith('deddy.') ||
+      DEDDY_NATIVE_DUPLICATE_TYPES.has(type) ||
+      seenTypes.has(type) ||
+      (title.length > 0 && seenTitles.has(title))
+    ) {
+      continue;
+    }
+
+    seenTypes.add(type);
+    if (title) seenTitles.add(title);
+    unique.push(entry);
+  }
+
+  return unique;
+}
