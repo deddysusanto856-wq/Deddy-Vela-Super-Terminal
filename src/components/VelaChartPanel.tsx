@@ -22,6 +22,7 @@ import { DeddyFinancialProvider } from '../vela/finProvider';
 import { type FinInstrument } from '../services/financialSources';
 import { type CandleColorConfig, type MarketType, type Timeframe } from '../types/market';
 import type { IndicatorId, IndicatorInstance } from '../indicators/types';
+import { filterUniqueNativeIndicators } from '../indicators/nativeIndicatorCatalog';
 import {
   fromVelaMarket,
   terminalTfToVela,
@@ -343,20 +344,22 @@ const VelaChartPanel = forwardRef<VelaChartPanelHandle, VelaChartPanelProps>(fun
     }
     const activeHandles = chart.indicators();
     void chart.availableNativeIndicators().then((entries) => {
-      const nativeEntries = entries
-        .filter((entry) => !entry.type.startsWith('deddy.'))
-        .map((entry) => {
-          const matching = activeHandles.filter((handle) => handle.nativeType === entry.type);
-          return {
-            type: entry.type,
-            title: entry.title,
-            supported: entry.supported,
-            present: matching.length > 0,
-            multiInstance: entry.multiInstance,
-            instanceCount: matching.length,
-            visible: matching.length > 0 && matching.every((handle) => handle.visible),
-          };
-        });
+      const nativeEntries = filterUniqueNativeIndicators(
+        entries
+          .filter((entry) => !entry.type.startsWith('deddy.'))
+          .map((entry) => {
+            const matching = activeHandles.filter((handle) => handle.nativeType === entry.type);
+            return {
+              type: entry.type,
+              title: entry.title,
+              supported: entry.supported,
+              present: matching.length > 0,
+              multiInstance: entry.multiInstance,
+              instanceCount: matching.length,
+              visible: matching.length > 0 && matching.every((handle) => handle.visible),
+            };
+          }),
+      );
       nativeCatalogCbRef.current?.(nativeEntries);
     }).catch(() => {
       nativeCatalogCbRef.current?.([]);

@@ -620,10 +620,10 @@ export const IndicatorLibraryModal: React.FC<IndicatorLibraryModalProps> = ({
                 <section className="border-t border-white/[0.08]">
                   <div className="sticky top-0 z-[1] px-4 py-3 bg-[#101014] border-b border-white/[0.06] flex items-center justify-between gap-3">
                     <span className="text-[11px] font-semibold tracking-[0.14em] uppercase text-sky-300">
-                      Vela Native Indicators
+                      Additional Vela Studies
                     </span>
                     <span className="text-[11px] text-stone-500">
-                      {filteredNativeCatalog.length} available
+                      {filteredNativeCatalog.length} unique studies
                     </span>
                   </div>
                   {filteredNativeCatalog.map((item) => (

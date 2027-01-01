@@ -774,9 +774,7 @@ export const INDICATOR_CATALOG: IndicatorDefinition[] = [
       hvAnnualization: 365,
       hvColor: '#F06B72',
       hvLineWidth: 2,
-      // sinkron default levelsWidth
-      levelsWidth: 1,
-      // sinkron default levelsColor
+      // Retain the shared level colour option for compatible pane styling.
       levelsColor: '#94B2D6',
     },
   },
